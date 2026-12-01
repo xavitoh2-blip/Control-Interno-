@@ -2534,7 +2534,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.132</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.133</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -5350,7 +5350,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         }
         function c64FirmaLinea(item){
             return JSON.stringify([String(item.producto||''),Number(item.cantidadSolicitada)||0,
-                String(item.codigo||''),String(item.uuid||''),String(item.origen||'')]);
+                String(item.codigo||''),String(item.uuid||''),String(item.origen||''),item.origenPreparacion||'BODEGA']);
         }
         function c64EliminarRevision(pedido){
             if(!pedido||!pedido.idPedido)return;
@@ -5447,6 +5447,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             if(count)count.textContent=rev+' de '+total;
             if(barra)barra.style.width=(total?rev/total*100:0)+'%';
             if(btn){btn.disabled=!listo;btn.textContent='🚚 '+(listo?'Confirmar pedido preparado':c91TotalCambios()?'Guarda antes los cambios ('+c91TotalCambios()+')':'Revisa todos los productos ('+rev+'/'+total+')');}
+            for(const g of p133Grupos(p)){const b=document.getElementById('p133Enviar_'+g.o),s=document.getElementById('p133Estado_'+g.o),n=g.indices.filter(i=>p.productos[i].revisado).length;if(s)s.textContent=n+'/'+g.indices.length;if(b){b.disabled=p133Enviando||!p133Listo(p,g);b.textContent='🚚 '+(p133Listo(p,g)?'Confirmar y enviar · '+p133Nombre(g.o):'Revisados '+n+'/'+g.indices.length);}}
         }
         function c62ActualizarLinea(index){
             const p=obtenerPedidoBodegaAbierto();if(!p||!p.productos[index])return;
@@ -6477,6 +6478,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 btn.disabled=pendientes>0||invalidos>0;
                 btn.textContent=invalidos?'⚠️ Corrige las cantidades inválidas':pendientes?'⏳ Revisa todos los productos ('+revisados+'/'+total+')':'✓ Guardar revisión de llegada';
             }
+            document.querySelectorAll('[data-p133-recepcion]').forEach(b=>{const ix=b.dataset.p133Recepcion.split(',').map(Number);const n=ix.filter(i=>{const mode=c70EstadoPorIndice[i],v=c69NumeroValido(document.getElementById('recibido_'+i)?.value),p=c71CantidadEsperada(pedidosRecepcionActuales[i]);return !!mode&&v!==null&&v<=p&&!(mode==='PARCIAL'&&(v<=0||v>=p));}).length;b.disabled=p133Recibiendo||n!==ix.length;b.textContent=n===ix.length?'Guardar recepción de esta sección':'Revisados '+n+'/'+ix.length;});
             c69AplicarFiltros();
         }
         function c69FiltroRecepcion(filtro){
@@ -6506,6 +6508,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const aviso=document.getElementById('c69SinFiltro');if(aviso)aviso.hidden=visible;
         }
         function cargarPedidosParaRecepcion(){
+            if(p133Recibiendo)return;
             c60CargarSolicitudesSucursal();
             const c70Snapshot=c70CapturarAvance();
             const cont=document.getElementById('listaRecepcionPedidos');
@@ -6525,7 +6528,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     }
                     const grupos=new Map();
                     pedidosRecepcionActuales.forEach((item,i)=>{
-                        const k=String(item.idPedido||'Sin referencia');
+                        const k=String(item.idPedido||'Sin referencia')+'|'+(item.origenPreparacion||'BODEGA');
                         if(!grupos.has(k))grupos.set(k,{item,indices:[]});
                         grupos.get(k).indices.push(i);
                     });
@@ -6552,7 +6555,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                         const fecha=c69FechaVisible(g.item.fecha);
                         html+=`<section class="c69-group"><div class="c69-order-head">
                           <div><div class="c69-overline">📦 Pedido pendiente · ${g.indices.length} producto(s)</div>
-                          <div class="c69-order-id">${escaparHtmlPedido(id)}</div>
+                          <div class="c69-order-id">${escaparHtmlPedido(g.item.idPedido||'Sin referencia')}</div><div class="c69-who"><strong>Desde: ${p133Nombre(g.item.origenPreparacion||'BODEGA')}</strong></div>
                           <div class="c69-who">👤 Solicitó: <strong>${escaparHtmlPedido(g.item.solicito||'No registrado')}</strong></div>
                           <div class="c69-who">📅 ${escaparHtmlPedido(fecha.texto)}</div></div>
                           <div class="c69-date" aria-label="Fecha: ${escaparHtmlPedido(fecha.texto)}">${fecha.dia==='—'?`<div class="c69-date-fallback">Sin fecha</div>`:`<span class="c69-day">${fecha.dia}</span><span class="c69-month">${fecha.mes}</span><span class="c69-year">${fecha.anio}</span>`}</div>
@@ -6569,7 +6572,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                             html+=`<article class="c69-card" id="c69Item_${i}" data-index="${i}">
                               <div class="c69-product-top"><div class="c69-photo">${imagenProductoGlobal(item.producto,item,58)}</div><div class="c69-product-name">${escaparHtmlPedido(item.producto)}</div></div>
                               <div class="c69-product-meta"><span>${esComplemento?'Complemento preparado':adicional?'Adicional enviado':'Solicitado'}: <strong>${pedido}</strong></span><span class="c69-chip">${escaparHtmlPedido(item.presentacion||'Individual')}</span>${adicional?'<span class="c69-chip">➕ Adicional de Bodega</span>':''}${esComplemento?'<span class="c69-chip">🚚 Complemento pendiente de confirmar</span>':''}</div>
-                              ${conocido?`<div class="c69-prepared">📦 Cantidad que debes recibir de Bodega: <strong>${esperado}</strong>${!esComplemento&&pedido>esperado?` · 🟠 Sin surtir: <strong>${pedido-esperado}</strong> (Faltantes del día)`:''}</div>`:''}
+                              ${conocido?`<div class="c69-prepared">📦 Cantidad que debes recibir: <strong>${esperado}</strong>${!esComplemento&&pedido>esperado?` · 🟠 Sin surtir: <strong>${pedido-esperado}</strong> (Faltantes del día)`:''}</div>`:''}
                               <div class="c69-quick" role="group" aria-label="Estado de recepción de ${escaparHtmlPedido(item.producto)}">
                                 <button id="c69Todo_${i}" type="button" data-c70-mode="RECIBIDO" aria-pressed="false" onclick="c70SeleccionarRecepcion(${i},'RECIBIDO')"><span class="c70-ico">✓</span>Recibido</button>
                                 <button id="c69Nada_${i}" type="button" data-c70-mode="NADA" aria-pressed="false" onclick="c70SeleccionarRecepcion(${i},'NADA')"><span class="c70-ico">✕</span>No recibido</button>
@@ -6602,7 +6605,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                               </div>
                             </article>`;
                         });
-                        html+='</section>';
+                        html+=`<button type="button" data-p133-recepcion="${g.indices.join(',')}" onclick="confirmarRecepcionPedido(this.dataset.p133Recepcion.split(',').map(Number))">Guardar recepción de esta sección</button></section>`;
                     });
                     html+='</div><div id="c69SinFiltro" class="c69-empty" hidden>No hay productos con ese filtro.</div><div class="c69-save"><div class="c69-save-note">Solo registrarás cómo llegó cada producto. No se solicita aprobar ni rechazar el envío de Bodega.</div><button id="btnConfirmarRecepcion" type="button" onclick="confirmarRecepcionPedido()">✓ Guardar revisión de llegada</button></div>';
                     cont.innerHTML=html;
@@ -6624,9 +6627,11 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 });
         }
 
-        async function confirmarRecepcionPedido() {
-            if (!pedidosRecepcionActuales.length) return;
-            for (let i=0;i<pedidosRecepcionActuales.length;i++) {
+        async function confirmarRecepcionPedido(seccion) {
+            if(p133Recibiendo||!pedidosRecepcionActuales.length)return;
+            const indices=Array.isArray(seccion)?[...new Set(seccion)]:pedidosRecepcionActuales.map((_,i)=>i);
+            if(!indices.length||indices.some(i=>!pedidosRecepcionActuales[i]))return;
+            for (const i of indices) {
                 if(!c70EstadoPorIndice[i])return alert('Hay productos sin revisar. Revisa «'+pedidosRecepcionActuales[i].producto+'» antes de confirmar.');
                 const valor=c69NumeroValido(document.getElementById('recibido_'+i)?.value);
                 const esperado=c71CantidadEsperada(pedidosRecepcionActuales[i]);
@@ -6634,8 +6639,8 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 if(c70EstadoPorIndice[i]==='PARCIAL'&&(valor===null||valor<=0||valor>=esperado))return alert('Parcial requiere una cantidad de 1 a '+(esperado-1)+' para '+pedidosRecepcionActuales[i].producto+'.');
                 if(valor===null) return alert('Corrige la cantidad recibida de '+pedidosRecepcionActuales[i].producto+' antes de confirmar.');
             }
-            if((c69FiltroActual!=='todos'||c69BusquedaActual)&&!confirm('Hay filtros activos. Se guardará la revisión de TODOS los productos, incluso los ocultos. ¿Continuar?'))return;
-            for(let i=0;i<pedidosRecepcionActuales.length;i++){
+            if((c69FiltroActual!=='todos'||c69BusquedaActual)&&!confirm('Se guardará la sección seleccionada, incluyendo sus productos ocultos por filtros. ¿Continuar?'))return;
+            for(const i of indices){
                 m200RecordarDanoRec(i);
                 const x=m200DanosRecepcion[m200ClaveDanoRec(pedidosRecepcionActuales[i])]||{};
                 const recibidos=Number(document.getElementById('recibido_'+i)?.value)||0;
@@ -6643,9 +6648,11 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     return alert('La cantidad dañada no puede superar la cantidad físicamente recibida: '+pedidosRecepcionActuales[i].producto);
                 if(x.cantidad>0&&!x.fotoId&&!x.archivo)return alert('Adjunta una fotografía del producto dañado: '+pedidosRecepcionActuales[i].producto);
             }
+            p133Recibiendo=true;
+            document.querySelectorAll('[data-p133-recepcion]').forEach(b=>b.disabled=true);
             const btn = document.getElementById("btnConfirmarRecepcion");
             if (btn) { btn.disabled = true;btn.dataset.guardando='1'; btn.innerText = "Guardando recepción…"; }
-            const productos = pedidosRecepcionActuales.map((item, index) => ({
+            const productos = indices.map(index => {const item=pedidosRecepcionActuales[index];return ({
                 idPedido: item.idPedido,
                 producto: item.producto,
                 cantidadPedida: Number(item.cantidadPedida) || 0,
@@ -6653,7 +6660,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 lineaId:item.lineaId||'',filaPedido:item.filaPedido||0,
                 tipoRegistro:item.tipoRegistro||'',filaFaltante:item.filaFaltante||0,
                 rechazado:false // La sucursal solo reporta la llegada; no aprueba ni rechaza adicionales.
-            }));
+            });});
             const params = new URLSearchParams({
                 accion: "ConfirmarRecepcionPedido",
                 sucursal: localStorage.getItem("sucursal") || "",
@@ -6661,13 +6668,13 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 productos: JSON.stringify(productos)
             });
             try {
-                for(let i=0;i<pedidosRecepcionActuales.length;i++){
+                for(const i of indices){
                     const x=m200DanosRecepcion[m200ClaveDanoRec(pedidosRecepcionActuales[i])]||{};
                     if(x.cantidad>0){
                         if(btn)btn.textContent='Subiendo foto de daño '+(i+1)+'/'+pedidosRecepcionActuales.length+'…';
                         if(!x.fotoId)x.fotoId=await m200SubirFoto(x.archivo,'DANO_EN_RECEPCION');
-                        productos[i].cantidadDanada=x.cantidad;
-                        productos[i].fotoDanoId=x.fotoId;
+                        productos[indices.indexOf(i)].cantidadDanada=x.cantidad;
+                        productos[indices.indexOf(i)].fotoDanoId=x.fotoId;
                     }
                 }
                 if(btn)btn.textContent='Guardando recepción y reportes…';
@@ -6677,16 +6684,13 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 if (!data || data.status !== "OK") throw new Error(data && data.mensaje ? data.mensaje : "No confirmado");
                 if(data.recepcionVersion!=='1.6.71')throw new Error('La versión del servidor es antigua. Publica Código.gs v1.6.71.');
                 alert(`Recepción guardada. Completos: ${data.completos} | Con diferencia: ${data.conDiferencia}\nUnidades faltantes en Bodega: ${data.unidadesFaltanteBodega||0} | Unidades para revisar en Despacho: ${data.unidadesIncidenciaDespacho||0}`);
-                pedidosRecepcionActuales = [];
-                c70EstadoPorIndice=Object.create(null);
-                m200DanosRecepcion={};
-                m202DanoAbierto={};
-                cargarPedidosParaRecepcion();
+                for(const i of indices){const key=m200ClaveDanoRec(pedidosRecepcionActuales[i]);delete m200DanosRecepcion[key];delete m202DanoAbierto[key];delete c70EstadoPorIndice[i];}
+                p133Recibiendo=false;cargarPedidosParaRecepcion();
             } catch (err) {
                 console.error("Error confirmando recepción:", err);
                 alert("No se pudo guardar la recepción: "+err.message);
                 if (btn) { btn.disabled = false;delete btn.dataset.guardando;btn.innerText = "✓ Guardar revisión de llegada"; }
-            }
+            } finally {p133Recibiendo=false;if(document.querySelector('[data-p133-recepcion]'))c69ActualizarResumen();}
         }
 
         let pedidosBodegaActuales = [];
@@ -6701,6 +6705,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 .then(r => r.json())
                 .then(data => {
                     if (!data || data.status !== "OK") throw new Error(data && data.mensaje ? data.mensaje : "Respuesta inválida");
+                    if(data.preparacionVersion133!==true)throw Error("Actualiza y publica Codigo.gs v1.7.133 antes de preparar.");
                     pedidosBodegaActuales = data.pedidos || [];
                     pedidosBodegaActuales.forEach(c64RestaurarRevision);
                     pedidoBodegaAbierto = null;
@@ -6708,7 +6713,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 })
                 .catch(err => {
                     console.error("Error cargando pedidos de bodega:", err);
-                    cont.innerHTML = '<p style="font-size:12px;color:#dc3545;text-align:center;padding:15px;">No se pudieron cargar los pedidos. Intenta nuevamente.</p>';
+                    cont.innerHTML = '<p style="font-size:12px;color:#dc3545;text-align:center;padding:15px;">'+escaparHtmlPedido(err.message||'No se pudieron cargar los pedidos. Intenta nuevamente.')+'</p>';
                 });
         }
 
@@ -6864,6 +6869,9 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             window.scrollTo(0,0);
         }
 
+        let p133Enviando=false,p133Recibiendo=false;
+        function p133Grupos(p){return ['BODEGA','TIENDA','MINI','EN_CAMINO'].map(o=>({o,indices:p.productos.map((x,i)=>(x.origenPreparacion||'BODEGA')===o?i:-1).filter(i=>i>=0)})).filter(g=>g.indices.length);}
+        function p133Listo(p,g){return g.indices.every(i=>p.productos[i].revisado&&!p.productos[i].ajustePendiente)&&!c91TotalCambios();}
         function renderizarDetallePedidoBodega(pedido) {
             const cont=document.getElementById('listaPedidosBodega');
             const revisados=pedido.productos.filter(p=>p.revisado).length,total=pedido.productos.length;
@@ -6879,7 +6887,9 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     <div class="c66-progress-track"><i id="c66BarraProgreso" style="width:${progreso}%"></i></div>
                 </div>`;
             html+='<div style="padding:10px;border-radius:13px;background:#eef8ff;color:#174876;font-size:12px;margin:10px 0">🔒 Productos y cantidades aprobados por Administración. Si detectas un daño, repórtalo; prepara únicamente unidades en buen estado.</div>';
-            pedido.productos.forEach((item,index)=>{
+            for(const grupo of p133Grupos(pedido)){
+              html+=`<section style="border:1px solid #dce5ee;border-radius:14px;padding:8px;margin:12px 0"><h4 style="color:#234567;margin:8px 0">${p133Nombre(grupo.o)} <small id="p133Estado_${grupo.o}"></small></h4>${grupo.o==='EN_CAMINO'?'<div style="color:#9a6419;font-size:12px;margin-bottom:8px">Espera a que llegue la mercadería. No marques faltantes mientras esté en camino.</div>':''}`;
+              grupo.indices.forEach(index=>{const item=pedido.productos[index];
                 const tipo=item.ajustePendiente?'pendiente':c66TipoLinea(item);
                 html+=`<div id="c62Tarjeta_${index}" class="c66-card" data-c66-estado="${tipo}">
                     <div class="c66-producto-line"><div class="c66-producto-img">${imagenProductoGlobal(item.producto,item,54)}</div>
@@ -6899,8 +6909,9 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     <div id="c62Controles_${index}">${c62HtmlControles(item,index)}</div>
                 </div>`;
             });
-            const listo=revisados===total&&!pedido.productos.some(p=>p.ajustePendiente)&&!c91TotalCambios();
-            html+=`<button id="btnConfirmarDespachoBodega" type="button" class="c66-confirmar" onclick="confirmarDespachoBodega()" ${listo?'':'disabled'}>🚚 ${listo?'Confirmar pedido preparado':'Revisa todos los productos ('+revisados+'/'+total+')'}</button></div>`;
+              html+=`<button id="p133Enviar_${grupo.o}" type="button" class="c66-confirmar" onclick="confirmarDespachoBodega('${grupo.o}')" ${p133Listo(pedido,grupo)?'':'disabled'}>Confirmar y enviar · ${p133Nombre(grupo.o)}</button></section>`;
+            }
+            html+='</div>';
             cont.innerHTML=html;
             c91ActualizarCola();
         }
@@ -6982,41 +6993,18 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             renderizarDetallePedidoBodega(pedido);
         }
 
-        async function confirmarDespachoBodega() {
-            const pedido = obtenerPedidoBodegaAbierto();
-            if (!pedido) return;
-            if (pedido.productos.some(p => p.ajustePendiente)) return alert('La sucursal debe resolver la corrección antes de preparar el pedido.');
-            if (pedido.productos.some(p => !p.revisado)) return alert("Revisa todos los productos antes de confirmar. En Parcial, agrega las unidades disponibles o elige No disponible.");
-
-            const btn = document.getElementById("btnConfirmarDespachoBodega");
-            if (btn) { btn.disabled = true; btn.innerText = "Guardando despacho..."; }
-
-            const productos = pedido.productos.map(p => ({
-                producto: p.producto,
-                cantidadSolicitada: Number(p.cantidadSolicitada) || 0,
-                cantidadSurtida: Math.max(0, Number(p.cantidadSurtida) || 0),lineaId:p.lineaId||'',filaPedido:p.filaPedido||0
-            }));
-            const params = new URLSearchParams({
-                accion: "ProcesarDespachoBodegaLote",
-                idPedido: pedido.idPedido,
-                versionPedido: pedido.versionPedido || "",
-                empleado: localStorage.getItem("usuario") || "",
-                productos: JSON.stringify(productos)
-            });
-
-            try {
-                const r = await fetch(URL_API, { method:"POST", body:params });
-                const data = await r.json();
-                if (!data || data.status !== "OK") throw new Error(data && data.mensaje ? data.mensaje : "No confirmado");
-                c64EliminarRevision(pedido);
-                alert(`Pedido preparado. Completos: ${data.completos} | Con faltante: ${data.conFaltante}`);
-                pedidoBodegaAbierto = null;
-                cargarPedidosEnBodega();
-            } catch (err) {
-                console.error("Error guardando despacho:", err);
-                alert("No se pudo guardar el despacho. Inténtalo nuevamente.");
-                if (btn) { btn.disabled = false; btn.innerText = "🚚 Confirmar pedido preparado"; }
-            }
+        async function confirmarDespachoBodega(origen) {
+            const pedido=obtenerPedidoBodegaAbierto(),grupo=pedido&&p133Grupos(pedido).find(g=>g.o===origen);
+            if(p133Enviando||!grupo||!p133Listo(pedido,grupo))return;
+            if(origen==='EN_CAMINO'&&!confirm('¿La mercadería ya llegó y revisaste las unidades físicamente?'))return;
+            p133Enviando=true;c62ActualizarTotalBodega(pedido);
+            const productos=grupo.indices.map(i=>{const p=pedido.productos[i];return {producto:p.producto,cantidadSolicitada:Number(p.cantidadSolicitada)||0,cantidadSurtida:Number(p.cantidadSurtida)||0,lineaId:p.lineaId||'',filaPedido:p.filaPedido||0};});
+            const params=new URLSearchParams({accion:'ProcesarDespachoBodegaLote',idPedido:pedido.idPedido,versionPedido:pedido.versionPedido||'',origenPreparacion:origen,empleado:localStorage.getItem('usuario')||'',sucursal:localStorage.getItem('sucursal')||'',productos:JSON.stringify(productos)});
+            try{const r=await fetch(URL_API,{method:'POST',body:params}),d=await r.json();if(d.status!=='OK')throw Error(d.mensaje||'No confirmado');
+                const enviados=new Set(grupo.indices);pedido.productos=pedido.productos.filter((_,i)=>!enviados.has(i));c64GuardarRevision(pedido);
+                alert(p133Nombre(origen)+': preparación enviada. Las otras ubicaciones siguen pendientes.');pedidoBodegaAbierto=null;cargarPedidosEnBodega();
+            }catch(e){alert('No se pudo guardar: '+e.message+' Actualiza Bodega antes de reintentar.');}
+            finally{p133Enviando=false;if(obtenerPedidoBodegaAbierto())c62ActualizarTotalBodega(obtenerPedidoBodegaAbierto());}
         }
 
         let faltantesDiaActuales=[];
@@ -13163,6 +13151,7 @@ setInterval(()=>{
      '<div style="font-size:14px;font-weight:900">'+m200Esc(x.sucursal)+' · '+m200Esc(x.idPedido)+'</div>'+
      '<div style="font-size:12px;color:#667085">'+m200Esc(x.solicito)+' · '+x.productos.length+' producto(s) · '+m200Esc(x.fecha)+'</div>'+
      '<span style="font-size:12px;color:'+(x.estado==='POR_APROBAR'?'#b45309':'#175cd3')+'">'+(x.estado==='POR_APROBAR'?'⏳ Pendiente de aprobación':'📦 En Bodega')+'</span>'+
+     '<div style="font-size:12px;color:#526579;margin:5px 0">'+p133Opciones(x.sucursal).map(o=>{const n=x.productos.filter(p=>(p.origenPreparacion||'BODEGA')===o).length;return n?p133Nombre(o)+': '+n:'';}).filter(Boolean).join(' · ')+'</div>'+
      '<button type="button" onclick="m200EditarPedido('+i+')" style="background:#087cff">'+(x.estado==='POR_APROBAR'?'Revisar y aprobar':'Corregir antes de preparar')+'</button>'+
      '</div>').join(''):'<p>No hay pedidos pendientes.</p>';
    const d=m200Panel.directas||[];
@@ -13193,21 +13182,27 @@ setInterval(()=>{
  }
  async function m200EditarPedido(index){
    const p=m200Panel?.pedidos?.[index];if(!p||!['POR_APROBAR','EN_BODEGA'].includes(p.estado))return;
-   m200PedidoEditando=p;m200Borrador=p.productos.map(x=>({...x}));
+   m200PedidoEditando=p;m200Borrador=p.productos.map(x=>({...x,origenPreparacion:x.origenPreparacion||'BODEGA'}));
    m200RenderAdmin();
    try{await m200CargarCatalogo(p.sucursal);}
    catch(e){alert('No se pudo cargar el catálogo de Akasia para cambiar productos: '+e.message);}
  }
+ function p133Nombre(o){return ({BODEGA:'Bodega',TIENDA:'Tienda Online Shop',MINI:'Mini Súper',EN_CAMINO:'Mercadería en camino'})[o]||'Bodega';}
+ function p133Opciones(s){const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();return ['BODEGA',n.includes('MINI')?'TIENDA':n.includes('ONLINE')||n.includes('MATRIZ')?'MINI':'','EN_CAMINO'].filter(Boolean);}
+ function p133OrigenHtml(x,j,s){return '<label style="display:block;margin:6px 0;font-size:12px;font-weight:650">Preparar desde</label><select style="margin:0 0 8px" onchange="p133Asignar('+j+',this.value)">'+p133Opciones(s).map(o=>'<option value="'+o+'" '+((x.origenPreparacion||'BODEGA')===o?'selected':'')+'>'+p133Nombre(o)+'</option>').join('')+'</select>'+(Number(x.cantidad)>1?'<button type="button" onclick="p133Dividir('+j+')" style="background:#eef4ff;color:#174876;font-size:12px">Dividir cantidad entre ubicaciones</button>':'');}
+ function p133Asignar(i,o){if(m200Borrador[i]&&p133Opciones(m200PedidoEditando.sucursal).includes(o))m200Borrador[i].origenPreparacion=o;}
+ function p133Dividir(i){const x=m200Borrador[i];if(!x||x.cantidad<2||m200Borrador.length>=300)return;const v=prompt('¿Cuántas unidades separar de '+x.cantidad+'?','1');if(v===null)return;const n=Number(v);if(!Number.isSafeInteger(n)||n<1||n>=x.cantidad)return alert('Indica una cantidad menor a la solicitada.');x.cantidad-=n;m200Borrador.splice(i+1,0,{...x,lineaId:'',cantidad:n,origenPreparacion:p133Opciones(m200PedidoEditando.sucursal).find(o=>o!==(x.origenPreparacion||'BODEGA'))});m200RenderEditor();}
  function m200RenderEditor(){
    const area=document.getElementById('m200AdminEditor'),p=m200PedidoEditando;if(!p)return;
    area.innerHTML='<button type="button" onclick="m200PedidoEditando=null;m200RenderAdmin()" style="background:#7a858e">← Volver a pedidos</button>'+
      '<h4>🛍️ Aprobar '+m200Esc(p.idPedido)+'</h4><p style="font-size:12px">Sucursal: '+m200Esc(p.sucursal)+' · Solicitó: '+m200Esc(p.solicito)+'</p>'+
+     '<select aria-label="Cambiar origen de todos los productos" onchange="if(this.value){m200Borrador.forEach(x=>x.origenPreparacion=this.value);m200RenderEditor()}"><option value="">Asignar mismo origen a todos (opcional)</option>'+p133Opciones(p.sucursal).map(o=>'<option value="'+o+'">'+p133Nombre(o)+'</option>').join('')+'</select>'+
      m200Borrador.map((x,j)=>'<div style="border:1px solid #e0e7ef;padding:10px;border-radius:14px;margin:8px 0">'+
        '<b>'+m200Esc(x.producto||'Nuevo producto')+'</b><div style="display:flex;gap:6px;align-items:center;margin:8px 0">'+
        '<button type="button" onclick="m200Sumar('+j+',-1)" style="width:45px;background:#eaf2fb;color:#234">−</button>'+
        '<input type="number" id="m200Qty_'+j+'" min="1" step="1" value="'+Number(x.cantidad||1)+'" onchange="m200FijarCantidad('+j+',this.value)" style="flex:1;margin:0"/>'+
        '<button type="button" onclick="m200Sumar('+j+',1)" style="width:45px;background:#eaf2fb;color:#234">+</button></div>'+
-       '<input id="m200BuscarAdmin_'+j+'" type="search" placeholder="Cambiar producto (buscar Akasia)…" oninput="m200BuscarProducto(\'admin\','+j+')" style="margin:0"/>'+
+       p133OrigenHtml(x,j,p.sucursal)+'<input id="m200BuscarAdmin_'+j+'" type="search" placeholder="Cambiar producto (buscar Akasia)…" oninput="m200BuscarProducto(\'admin\','+j+')" style="margin:0"/>'+
        '<div id="m200ResultadosAdmin_'+j+'" style="max-height:200px;overflow:auto"></div>'+
        '<button type="button" onclick="m200EliminarLinea('+j+')" style="background:#fff2f1;color:#ad2b32">✕ Quitar este producto</button></div>').join('')+
      '<button type="button" onclick="m200AgregarLinea()" style="background:#eef4ff;color:#174876">＋ Agregar producto nuevo</button>'+
@@ -13216,17 +13211,18 @@ setInterval(()=>{
  }
  function m200Sumar(i,delta){m200Borrador[i].cantidad=Math.max(1,Number(m200Borrador[i].cantidad||1)+delta);m200RenderEditor();}
  function m200FijarCantidad(i,v){const n=Number(v);if(!Number.isSafeInteger(n)||n<1||n>99999){alert('La cantidad debe ser entera y positiva.');m200RenderEditor();return;}m200Borrador[i].cantidad=n;}
- function m200AgregarLinea(){m200Borrador.push({lineaId:'',producto:'',codigo:'',uuid:'',cantidad:1});m200RenderEditor();}
+ function m200AgregarLinea(){m200Borrador.push({lineaId:'',producto:'',codigo:'',uuid:'',cantidad:1,origenPreparacion:'BODEGA'});m200RenderEditor();}
  function m200EliminarLinea(i){if(!confirm('¿Quitar este producto de la versión aprobada?'))return;m200Borrador.splice(i,1);m200RenderEditor();}
  async function m200ConfirmarPedido(decision){
    const p=m200PedidoEditando;if(!p)return;
+   if(m200Panel?.preparacionVersion133!==true)return alert('Actualiza y publica Codigo.gs v1.7.133 antes de aprobar.');
    if(decision==='APROBAR'&&(!m200Borrador.length||m200Borrador.some(x=>!x.producto||!x.cantidad||(!x.codigo&&!x.lineaId)))){
      alert('Debes elegir productos del catálogo y cantidades válidas.');return;
    }
-   if(!confirm(decision==='APROBAR'?'¿Aprobar este pedido y enviarlo a Bodega? Después no se editará desde Bodega.':'¿Rechazar el pedido completo?'))return;
+   if(!confirm(decision==='APROBAR'?'¿Aprobar los productos pendientes y sus lugares de preparación? Solo Administración puede cambiarlos.':'¿Rechazar el pedido completo?'))return;
    const btn=document.getElementById('m200AprobarBtn');if(btn)btn.disabled=true;
    try{
-     const d=await m200PostAdmin({accion:'m200AprobarPedido',idPedido:p.idPedido,version:p.version,decision,
+     const d=await m200PostAdmin({accion:'m200AprobarPedido',idPedido:p.idPedido,version:p.version,version133:'SI',decision,
        productos:JSON.stringify(m200Borrador)});
      alert(d.mensaje);await m200CargarAdmin();
    }catch(e){alert('⚠️ '+e.message+' Actualiza la lista antes de intentar otra vez.');if(btn)btn.disabled=false;}
