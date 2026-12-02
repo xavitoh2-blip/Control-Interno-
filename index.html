@@ -2534,7 +2534,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.135</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.136</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -3186,45 +3186,43 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             <button type="button" onclick="m200Pestana('directas')" id="m200TabDirectas">📥 Directas</button>
             <button type="button" onclick="m200Pestana('incidencias')" id="m200TabIncidencias">🚨 Daños</button>
             <button type="button" onclick="m200Pestana('archivo')" id="m200TabArchivo">🗂️ Archivar antiguos</button>
-            <button type="button" onclick="m200Pestana('faltantes')" id="m200TabFaltantes" style="grid-column:1/-1;background:#eaf4ff;color:#155eaa;border:1px solid #c8ddfa">🟠 Faltantes del día · Supervisión</button>
+            <button type="button" onclick="m200Pestana('faltantes')" id="m200TabFaltantes" style="grid-column:1/-1;background:#eaf4ff;color:#155eaa;border:1px solid #c8ddfa">Faltantes · Supervisión</button>
           </div>
           <div id="m200AdminPedidos"></div>
           <div id="m200AdminEditor" style="display:none"></div>
           <div id="m200AdminDirectas" style="display:none"></div>
           <div id="m200AdminIncidencias" style="display:none"></div>
           <div id="m212AdminFaltantes" style="display:none">
-            <div style="padding:14px;background:#f0f7ff;border:1px solid #c8ddf5;border-radius:17px;margin:12px 0">
-              <h4 style="font-size:17px;margin:0 0 6px;color:#183f70">🟠 Faltantes del día</h4>
-              <p style="font-size:12px;color:#526e89;line-height:1.5;margin:0">Consulta los faltantes de ambas sucursales. Aquí puedes archivar solo productos antiguos, sin modificar sus pedidos, recepciones ni Compras.</p>
-            </div>
-            <button type="button" onclick="m212CargarAdmin()" style="background:#155eaa">↻ Actualizar faltantes</button>
-            <p id="m212Mensaje" role="status" style="font-size:12px;color:#4d6784"></p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
-              <label style="font-size:11px;font-weight:800;color:#315275">Sucursal
-                <select id="m212Sucursal" onchange="m212Render()" style="margin-top:5px"><option value="TODAS">Todas</option></select>
-              </label>
-              <label style="font-size:11px;font-weight:800;color:#315275">Buscar producto
-                <input id="m212Buscar" type="search" placeholder="Nombre del producto" oninput="m212Render()" style="margin-top:5px" />
-              </label>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px">
-              <label style="font-size:11px;font-weight:800;color:#315275">Desde
-                <input id="m212Desde" type="date" onchange="m212Render()" style="margin-top:5px" />
-              </label>
-              <label style="font-size:11px;font-weight:800;color:#315275">Hasta
-                <input id="m212Hasta" type="date" onchange="m212Render()" style="margin-top:5px" />
-              </label>
-            </div>
-            <details id="p135Hista" class="p135-box" ontoggle="p135HistAbrir('a')"><summary>Historial de faltantes</summary><div class="p135-filters"><input id="p135Buscara" type="search" placeholder="Buscar producto o pedido"><select id="p135Tipoa"><option value="">Todos</option><option value="NO_DISPONIBLE">No disponibles</option><option value="PARCIAL">Parciales</option></select><select id="p135Sucursala"><option value="">Ambas sucursales</option><option>Tienda Online Shop</option><option>Mini super</option></select><label>Desde<input id="p135Desdea" type="date"></label><label>Hasta<input id="p135Hastaa" type="date"></label></div><button type="button" onclick="p135HistFiltrar('a')">Consultar</button><div id="p135HistListaa" role="status"></div></details>
-            <div id="m212Lista"></div>
-            <div style="padding:13px;background:#fff9f0;border:1px solid #f4dbb5;border-radius:15px;margin-top:12px">
-              <div style="font-size:12px;color:#80541e">Solo Administración puede archivar. Esta acción oculta los faltantes del trabajo diario; no equivale a surtirlos ni confirma una entrega. Se pueden restaurar.</div>
-              <label style="font-size:12px;color:#365577;display:block;margin:10px 0 7px">Motivo del archivo
-                <input id="m213Motivo" type="text" maxlength="200" value="Faltante antiguo" style="margin-top:5px" />
-              </label>
-              <button type="button" id="m213GuardarBtn" onclick="m213ArchivarSeleccionados()" disabled style="background:#a9521e">🗂️ Archivar faltantes seleccionados (0)</button>
-            </div>
-            <button type="button" onclick="m212AbrirArchivo()" style="background:#fff;color:#115db7;border:1px solid #a9caed;margin-top:12px">↩ Ver historial y restaurar archivados</button>
+            <div class="p136-head"><div><h4>Control de faltantes</h4><small>Supervisión de ambas sucursales</small></div><button type="button" class="p136-quiet" onclick="p136Actualizar()" aria-label="Actualizar faltantes">↻ Actualizar</button></div>
+            <nav class="p136-tabs" aria-label="Vistas de faltantes">
+              <button type="button" id="p136TabSeg" aria-pressed="true" onclick="p136Vista('seg')">Seguimiento</button>
+              <button type="button" id="p136TabHist" aria-pressed="false" onclick="p136Vista('hist')">Historial</button>
+            </nav>
+            <section id="p136Seg">
+              <p id="m212Mensaje" role="status" class="p136-status"></p>
+              <div class="p136-toolbar">
+                <input id="m212Buscar" type="search" aria-label="Buscar producto" placeholder="Buscar producto…" oninput="m212Render()">
+                <select id="m212Sucursal" aria-label="Sucursal" onchange="m212Render()"><option value="TODAS">Todas las sucursales</option></select>
+              </div>
+              <details class="p136-filtro"><summary>Filtrar por fecha</summary><div class="p136-grid"><label>Desde<input id="m212Desde" type="date" onchange="m212Render()"></label><label>Hasta<input id="m212Hasta" type="date" onchange="m212Render()"></label></div><button type="button" class="p136-quiet" onclick="p136Limpiar('seg')">Limpiar fechas</button></details>
+              <div id="m212Lista"></div>
+              <div id="p136ArchivoAccion" class="p136-archive" hidden>
+                <strong id="p136SeleccionInfo">0 seleccionados</strong>
+                <label>Motivo del archivo<input id="m213Motivo" type="text" maxlength="200" value="Faltante antiguo"></label>
+                <button type="button" id="m213GuardarBtn" onclick="m213ArchivarSeleccionados()" disabled>Archivar seleccionados (0)</button>
+                <small>Archivar no confirma una entrega. Se puede restaurar.</small>
+              </div>
+              <button type="button" class="p136-quiet p136-restore" onclick="m212AbrirArchivo()">Ver y restaurar archivados ›</button>
+            </section>
+            <section id="p135Hista" hidden>
+              <div class="p136-toolbar">
+                <input id="p135Buscara" type="search" aria-label="Buscar producto o pedido" placeholder="Buscar producto o pedido…" onkeydown="if(event.key==='Enter')p135HistFiltrar('a')">
+                <select id="p135Sucursala" aria-label="Sucursal" onchange="p135HistFiltrar('a')"><option value="">Todas las sucursales</option><option>Tienda Online Shop</option><option>Mini super</option></select>
+              </div>
+              <div class="p136-toolbar p136-history-tools"><select id="p135Tipoa" aria-label="Tipo de faltante" onchange="p135HistFiltrar('a')"><option value="">Todos los tipos</option><option value="NO_DISPONIBLE">No disponibles</option><option value="PARCIAL">Parciales</option></select><button type="button" onclick="p135HistFiltrar('a')">Consultar</button></div>
+              <details class="p136-filtro"><summary>Filtrar por fecha</summary><div class="p136-grid"><label>Desde<input id="p135Desdea" type="date"></label><label>Hasta<input id="p135Hastaa" type="date"></label></div><div class="p136-toolbar"><button type="button" class="p136-quiet" onclick="p136Limpiar('hist')">Limpiar fechas</button><button type="button" onclick="p135HistFiltrar('a')">Aplicar fechas</button></div></details>
+              <div id="p135HistListaa" aria-live="polite"></div>
+            </section>
           </div>
           <div id="m211AdminArchivo" style="display:none">
             <div style="padding:14px;background:#eff6ff;border:1px solid #cce0f8;border-radius:17px;margin:12px 0;">
@@ -12947,7 +12945,7 @@ setInterval(()=>{
      m200PedidoEditando=null;m200Borrador=[];m200RenderAdmin();
    }catch(e){info.textContent='⚠️ '+e.message;}
  }
- function m200Pestana(tab){m200Tab=tab;m200PedidoEditando=null;m200RenderAdmin();if(tab==='archivo')m211CargarAdmin();if(tab==='faltantes'){m212CargarAdmin();if(p135El('p135Hista')?.open)p135HistCargar('a');}}
+ function m200Pestana(tab){m200Tab=tab;m200PedidoEditando=null;m200RenderAdmin();if(tab==='archivo')m211CargarAdmin();if(tab==='faltantes')p136Vista(p136Actual);}
  // v1.7.13: archivo selectivo de faltantes sin cambiar el pedido original.
  let m212Datos=null,m213Seleccion=new Set(),m213Grupos=[],m213Ocupado=false;
  async function m212CargarAdmin(){
@@ -12960,7 +12958,7 @@ setInterval(()=>{
      const sucursales=[...new Set((m212Datos.faltantes||[]).map(x=>String(x.sucursal||'Sin sucursal')))].sort();
      sel.innerHTML='<option value="TODAS">Todas</option>'+sucursales.map(s=>'<option value="'+m200Esc(s)+'">'+m200Esc(s)+'</option>').join('');
      if(sucursales.includes(actual))sel.value=actual;
-     mensaje.textContent=m212Datos.total+' producto(s) con faltantes o entregas en seguimiento.'+(m212Datos.total>(m212Datos.faltantes||[]).length?' Mostrando los 1200 más recientes.':'');
+     mensaje.textContent=m212Datos.total+' registros en seguimiento'+(m212Datos.total>(m212Datos.faltantes||[]).length?' Mostrando los 1200 más recientes.':'');
      m212Render();
    }catch(e){mensaje.textContent='⚠️ '+e.message;}
  }
@@ -12975,11 +12973,11 @@ setInterval(()=>{
      return(suc==='TODAS'||x.sucursal===suc)&&(!q||normalizarEmpleado(x.producto+' '+x.idPedido).includes(q))&&(!desde||fecha>=desde)&&(!hasta||fecha<=hasta);
    });
    const sucursales=new Map();rows.forEach(v=>{const s=v.x.sucursal||'Sin sucursal';if(!sucursales.has(s))sucursales.set(s,new Map());const g=sucursales.get(s),fecha=String(v.x.fecha||'Sin fecha').slice(0,10);if(!g.has(fecha))g.set(fecha,[]);g.get(fecha).push(v);});
-   let html='<div style="font-size:12px;color:#3d648f;margin:9px 0"><b>'+rows.length+' producto(s) visibles</b> · agrupados por sucursal y fecha</div>';
+   let html='<div class="p136-count">'+rows.length+' registros visibles</div>';
    m213Grupos=[];
    for(const [nombre,fechas] of sucursales){
      const total=[...fechas.values()].reduce((n,a)=>n+a.length,0);
-     html+='<div style="padding:12px 13px;background:#e7f2ff;border:1px solid #c3ddfa;border-radius:15px;font-weight:900;color:#124d88;margin-top:13px">🏪 '+m200Esc(nombre)+' · '+total+' producto(s)</div>';
+     html+='<div class="p136-branch"><strong>'+m200Esc(nombre)+'</strong><span>'+total+'</span></div>';
      for(const [fecha,items] of fechas){
        const gi=m213Grupos.length;m213Grupos.push(items.map(v=>v.i));
        const llave=encodeURIComponent(nombre+'|'+fecha);
@@ -12997,7 +12995,7 @@ setInterval(()=>{
    cont.innerHTML=html+(rows.length?'':'<div style="padding:18px;border:1px dashed #cbd8e7;border-radius:13px;color:#748399;text-align:center">No hay faltantes para este filtro.</div>');
    m213ActualizarBoton();
  }
- function m213ActualizarBoton(){const b=document.getElementById('m213GuardarBtn');if(b){b.disabled=!m213Seleccion.size||m213Ocupado;b.textContent='🗂️ Archivar faltantes seleccionados ('+m213Seleccion.size+')';}}
+ function m213ActualizarBoton(){const b=document.getElementById('m213GuardarBtn');if(b){b.disabled=!m213Seleccion.size||m213Ocupado;b.textContent='Archivar seleccionados ('+m213Seleccion.size+')';}const p=document.getElementById('p136ArchivoAccion');if(p){p.hidden=!m213Seleccion.size;document.getElementById('p136SeleccionInfo').textContent=m213Seleccion.size+' registros seleccionados';}}
  function m213Marcar(i,marcado){if(marcado)m213Seleccion.add(i);else m213Seleccion.delete(i);m213ActualizarBoton();}
  function m213AlternarFecha(gi){
    const indices=m213Grupos[gi]||[],todos=indices.every(i=>m213Seleccion.has(i));
@@ -15905,8 +15903,23 @@ async function p135AgregarSeleccion(){const b=p135El('p135Agregar');if(!b||b.dis
 function p135HistAbrir(k){const d=p135El('p135Hist'+k);if(d.open){p135Pag[k]=0;p135HistCargar(k);}}
 function p135HistCambiar(k,delta){p135Pag[k]=Math.max(0,p135Pag[k]+delta);p135HistCargar(k);}
 function p135HistFiltrar(k){p135Pag[k]=0;p135HistCargar(k);}
-async function p135HistCargar(k){const seq=++p135HistSeq[k],root=p135El('p135HistLista'+k);root.textContent='Consultando faltantes…';const admin=k==='a';try{const get=n=>p135El('p135'+n+k)?.value||'';const d=await p135Post(admin?'p135FaltantesAdmin':'p135FaltantesSucursal',{pagina:p135Pag[k],buscar:get('Buscar'),desde:get('Desde'),hasta:get('Hasta'),tipo:get('Tipo'),filtroSucursal:get('Sucursal')},admin);if(seq!==p135HistSeq[k])return;const rows=d.historial||[],total=d.total||0;const e=escaparHtmlPedido;root.innerHTML='<small>'+total+' registro(s) · historial de faltantes de surtido</small>'+rows.map(x=>'<div class="p135-history"><strong>'+e(x.producto)+'</strong><small>'+e(x.fecha)+' · '+e(x.sucursal)+' · '+e(x.origen)+'</small><small>'+e(x.idPedido)+'</small><span>'+ (x.tipo==='NO_DISPONIBLE'?'No disponible':'Parcial')+' · Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+' · Recibido: '+x.recibido+'</span><small>Faltante original: '+x.faltante+' · Pendiente: '+x.pendiente+(x.enTransito?' · En tránsito: '+x.enTransito:'')+(x.complementado?' · Complementos recibidos: '+x.complementado:'')+(x.enRevision?' · En revisión: '+x.enRevision:'')+(x.archivado?' · Archivado':'')+'</small></div>').join('')+(!rows.length?'<p>No hay faltantes en este filtro.</p>':'')+'<div class="p135-pages"><button type="button" onclick="p135HistCambiar(\''+k+'\',-1)" '+(!p135Pag[k]?'disabled':'')+'>Anterior</button><small>Página '+(p135Pag[k]+1)+'</small><button type="button" onclick="p135HistCambiar(\''+k+'\',1)" '+((p135Pag[k]+1)*30>=total?'disabled':'')+'>Siguiente</button></div>';}catch(e){if(seq===p135HistSeq[k])root.innerHTML='<small>'+escaparHtmlPedido(e.message)+'</small><button type="button" onclick="p135HistCargar(\''+k+'\')">Reintentar</button>';}}
+async function p135HistCargar(k){const seq=++p135HistSeq[k],root=p135El('p135HistLista'+k);root.textContent='Consultando faltantes…';const admin=k==='a';try{const get=n=>p135El('p135'+n+k)?.value||'';const d=await p135Post(admin?'p135FaltantesAdmin':'p135FaltantesSucursal',{pagina:p135Pag[k],buscar:get('Buscar'),desde:get('Desde'),hasta:get('Hasta'),tipo:get('Tipo'),filtroSucursal:get('Sucursal')},admin);if(seq!==p135HistSeq[k])return;const rows=d.historial||[],total=d.total||0;const e=escaparHtmlPedido;if(admin){p136RenderHist(root,rows,total);return;}root.innerHTML='<small>'+total+' registro(s) · historial de faltantes de surtido</small>'+rows.map(x=>'<div class="p135-history"><strong>'+e(x.producto)+'</strong><small>'+e(x.fecha)+' · '+e(x.sucursal)+' · '+e(x.origen)+'</small><small>'+e(x.idPedido)+'</small><span>'+ (x.tipo==='NO_DISPONIBLE'?'No disponible':'Parcial')+' · Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+' · Recibido: '+x.recibido+'</span><small>Faltante original: '+x.faltante+' · Pendiente: '+x.pendiente+(x.enTransito?' · En tránsito: '+x.enTransito:'')+(x.complementado?' · Complementos recibidos: '+x.complementado:'')+(x.enRevision?' · En revisión: '+x.enRevision:'')+(x.archivado?' · Archivado':'')+'</small></div>').join('')+(!rows.length?'<p>No hay faltantes en este filtro.</p>':'')+'<div class="p135-pages"><button type="button" onclick="p135HistCambiar(\''+k+'\',-1)" '+(!p135Pag[k]?'disabled':'')+'>Anterior</button><small>Página '+(p135Pag[k]+1)+'</small><button type="button" onclick="p135HistCambiar(\''+k+'\',1)" '+((p135Pag[k]+1)*30>=total?'disabled':'')+'>Siguiente</button></div>';}catch(e){if(seq===p135HistSeq[k])root.innerHTML='<small>'+escaparHtmlPedido(e.message)+'</small><button type="button" onclick="p135HistCargar(\''+k+'\')">Reintentar</button>';}}
 
+</script>
+<style>
+#m212AdminFaltantes{color:#24364a} #m212AdminFaltantes [hidden]{display:none!important}
+#m212AdminFaltantes button{width:auto;margin:0;font-size:13px;min-height:39px;padding:9px 13px;border-radius:9px;line-height:1.25}
+#m212AdminFaltantes input,#m212AdminFaltantes select{box-sizing:border-box;min-width:0;width:100%;margin:0;font-size:14px;min-height:40px;border:1px solid #dce4ed;border-radius:9px;background:white;padding:9px 10px}
+#m212AdminFaltantes input[type=checkbox]{width:20px;min-height:0;padding:0}
+.p136-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 13px}.p136-head h4{font-size:19px;margin:0 0 3px}.p136-head small,.p136-status,.p136-count,.p136-meta{font-size:12px;color:#657487}.p136-tabs{display:flex;gap:4px;padding:4px;background:#edf2f7;border-radius:12px;margin-bottom:12px}.p136-tabs button{flex:1;background:transparent!important;color:#516479!important;border:1px solid transparent}.p136-tabs button[aria-pressed=true]{background:white!important;color:#174d88!important;border-color:#dce5ef;box-shadow:0 1px 3px #153c6712}.p136-toolbar,.p136-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin:8px 0}.p136-grid{grid-template-columns:1fr 1fr}.p136-grid label,.p136-archive label{font-size:12px;color:#526477;display:grid;gap:5px}.p136-filtro{margin:8px 0 12px;border-bottom:1px solid #e5ebf2;padding:5px 0 10px}.p136-filtro summary{font-size:13px;font-weight:650;color:#385c83;cursor:pointer}.p136-quiet{background:white!important;color:#23598c!important;border:1px solid #dbe5ef!important}.p136-status{margin:10px 0}.p136-count{margin:12px 0 6px}.p136-branch{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#eef4fa;border-radius:9px;margin:12px 0 6px;color:#244e79;font-size:14px}.p136-branch span{font-variant-numeric:tabular-nums}.p136-archive{margin-top:12px;display:grid;gap:9px;background:#f8fafc;border:1px solid #dce5ef;border-radius:11px;padding:12px}.p136-archive small{font-size:11px;color:#627589}.p136-archive button{background:#9a542a!important}.p136-restore{margin-top:12px!important}.p136-hrow{border:1px solid #e1e8f0;border-radius:11px;padding:12px;margin:8px 0;background:white}.p136-htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:14px}.p136-kind{font-size:11px;font-weight:650;color:#8c4b22;white-space:nowrap}.p136-kind.zero{color:#a13434}.p136-meta{margin:5px 0;line-height:1.4}.p136-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f5f7fa;padding:9px;border-radius:8px;margin:9px 0}.p136-metrics span{font-size:11px;color:#627286;display:block}.p136-metrics b{font-size:17px;display:block;color:#24364a}.p136-metrics div:last-child b{color:#a34b27}.p136-hrow details summary{font-size:12px;color:#345e86;cursor:pointer}.p136-empty{padding:22px 10px;text-align:center;color:#657487;font-size:13px;border:1px dashed #dce4ed;border-radius:10px;margin:10px 0}.p136-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:12px;color:#657487}.p136-pages button:disabled{opacity:.4}.p136-history-tools{grid-template-columns:minmax(0,1fr) auto}@media(max-width:420px){.p136-toolbar{grid-template-columns:minmax(0,1fr)}.p136-history-tools{grid-template-columns:minmax(0,1fr) auto}.p136-htop{flex-wrap:wrap}}
+</style>
+<script>
+// v1.7.136: presentación administrativa únicamente. API v1.7.135 sin cambios.
+let p136Actual='seg',p136HistInicial=false;
+function p136Vista(v){p136Actual=v==='hist'?'hist':'seg';const hist=p136Actual==='hist';p135El('p136Seg').hidden=hist;p135El('p135Hista').hidden=!hist;p135El('p136TabSeg').setAttribute('aria-pressed',String(!hist));p135El('p136TabHist').setAttribute('aria-pressed',String(hist));if(hist){if(!p136HistInicial){p135El('p135Desdea').value='';p135El('p135Hastaa').value='';p136HistInicial=true;}p135HistFiltrar('a');}else m212CargarAdmin();}
+function p136Actualizar(){if(p136Actual==='hist')p135HistCargar('a');else m212CargarAdmin();}
+function p136Limpiar(v){if(v==='hist'){p135El('p135Desdea').value='';p135El('p135Hastaa').value='';p135HistFiltrar('a');}else{p135El('m212Desde').value='';p135El('m212Hasta').value='';m212Render();}}
+function p136RenderHist(root,rows,total){const e=escaparHtmlPedido;const num=n=>e(String(n??0));root.innerHTML='<div class="p136-count">'+num(total)+' registros de faltantes de surtido</div>'+rows.map(x=>'<article class="p136-hrow"><div class="p136-htop"><strong>'+e(x.producto)+'</strong><span class="p136-kind '+(x.tipo==='NO_DISPONIBLE'?'zero':'')+'">'+(x.tipo==='NO_DISPONIBLE'?'No disponible':'Parcial')+'</span></div><div class="p136-meta">'+e(x.sucursal)+' · '+e(x.fecha)+' · '+e(x.origen)+'</div><div class="p136-metrics"><div><span>Solicitado</span><b>'+num(x.solicitado)+'</b></div><div><span>Recibido</span><b>'+num(x.recibido)+'</b></div><div><span>Faltante original</span><b>'+num(x.faltante)+'</b></div></div><div class="p136-meta">Pendiente: <b>'+num(x.pendiente)+'</b>'+(x.enTransito?' · En tránsito: '+num(x.enTransito):'')+(x.complementado?' · Complementado: '+num(x.complementado):'')+(x.enRevision?' · En revisión: '+num(x.enRevision):'')+(x.archivado?' · Archivado':'')+'</div><details><summary>Ver detalle del pedido</summary><div class="p136-meta">'+e(x.idPedido)+' · Preparado: '+num(x.preparado)+'</div></details></article>').join('')+(!rows.length?'<div class="p136-empty">No hay faltantes para estos filtros.</div>':'')+(total>30||p135Pag.a?'<div class="p136-pages"><button type="button" class="p136-quiet" onclick="p135HistCambiar(&quot;a&quot;,-1)" '+(!p135Pag.a?'disabled':'')+'>Anterior</button><span>Página '+(p135Pag.a+1)+' de '+Math.max(1,Math.ceil(total/30))+'</span><button type="button" class="p136-quiet" onclick="p135HistCambiar(&quot;a&quot;,1)" '+((p135Pag.a+1)*30>=total?'disabled':'')+'>Siguiente</button></div>':'');}
 </script>
 </body>
 </html>
