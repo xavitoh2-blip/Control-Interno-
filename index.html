@@ -2534,7 +2534,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.136</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.137</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -2892,7 +2892,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
               <p>Confirma lo que realmente recibiste. Ajusta únicamente las cantidades diferentes.</p>
               <button id="btnCargarRecepcion" onclick="cargarPedidosParaRecepcion()">↻ Actualizar pedidos</button>
             </div>
-            <details id="p135Hists" class="p135-box" ontoggle="p135HistAbrir('s')"><summary>Faltantes · Consultar historial</summary><div class="p135-filters"><input id="p135Buscars" type="search" placeholder="Buscar producto o pedido"><select id="p135Tipos"><option value="">Todos</option><option value="NO_DISPONIBLE">No disponibles</option><option value="PARCIAL">Parciales</option></select><label>Desde<input id="p135Desdes" type="date"></label><label>Hasta<input id="p135Hastas" type="date"></label></div><button type="button" onclick="p135HistFiltrar('s')">Consultar</button><div id="p135HistListas" role="status"></div></details>
+
             <div id="c60SolicitudesSucursal" class="c60-glass" style="display:none;"></div>
             <div id="listaRecepcionPedidos" style="margin-top:12px;"><p style="font-size:12px;color:#888;text-align:center;">Cargando pedidos...</p></div>
         </div>
@@ -4140,7 +4140,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const btDirecta=document.getElementById('m200MenuDirecto');
             if(btDirecta)btDirecta.style.display=(!adm&&miniTienda)?'flex':'none';
             const btCobros=document.getElementById('btnMenuCuentasCobros');
-            if(btCobros)btCobros.style.display=!adm&&['vendedor de ruta','despacho','tienda online shop','mini super'].includes(normalizarEmpleado(sucursalActual))?'flex':'none';
+            if(btCobros)btCobros.style.display=!adm&&['vendedor de ruta','despacho'].includes(normalizarEmpleado(sucursalActual))?'flex':'none';
             if(btCobros){const txt=btCobros.querySelector('b');if(txt)txt.textContent=esVendedorRuta?'Clientes y Deudas':'Clientes y Cobros';}
             // v1.7.38: en Despacho, un acceso reúne las seis pantallas de ruta.
             // Se conservan los módulos originales para Administración y otras áreas.
@@ -4242,7 +4242,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 if(!['mini super','tienda online shop'].includes(normalizarEmpleado(localStorage.getItem('sucursal')))||normalizarEmpleado(localStorage.getItem('usuario'))==='admin')return volverMenuPrincipal();
                 document.getElementById('m200ModuloDirecta').style.display='block';m200IniciarDirecta();
             }else if(nombre==='cuentasCobros'){
-                if(!['vendedor de ruta','despacho','tienda online shop','mini super'].includes(normalizarEmpleado(localStorage.getItem('sucursal'))))return volverMenuPrincipal();
+                if(!['vendedor de ruta','despacho'].includes(normalizarEmpleado(localStorage.getItem('sucursal'))))return volverMenuPrincipal();
                 document.getElementById('moduloCuentasCobros').style.display='block';
                 c226Abrir(false);
             }else if(nombre==='ticketsRuta'){
@@ -6514,7 +6514,6 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         }
         function cargarPedidosParaRecepcion(){
             if(p133Recibiendo)return;
-            if(p135El('p135Hists')?.open)p135HistCargar('s');
             c60CargarSolicitudesSucursal();
             const c70Snapshot=c70CapturarAvance();
             const cont=document.getElementById('listaRecepcionPedidos');
@@ -6577,8 +6576,11 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                             const adicional=item.origen==='ADICIONAL_BODEGA';
                             html+=`<article class="c69-card" id="c69Item_${i}" data-index="${i}">
                               <div class="c69-product-top"><div class="c69-photo">${imagenProductoGlobal(item.producto,item,58)}</div><div class="c69-product-name">${escaparHtmlPedido(item.producto)}</div></div>
-                              <div class="c69-product-meta"><span>${esComplemento?'Complemento preparado':adicional?'Adicional enviado':'Solicitado'}: <strong>${pedido}</strong></span><span class="c69-chip">${escaparHtmlPedido(item.presentacion||'Individual')}</span>${adicional?'<span class="c69-chip">➕ Adicional de Bodega</span>':''}${esComplemento?'<span class="c69-chip">🚚 Complemento pendiente de confirmar</span>':''}</div>
-                              ${conocido?`<div class="c69-prepared">📦 Cantidad que debes recibir: <strong>${esperado}</strong>${!esComplemento&&pedido>esperado?` · 🟠 Sin surtir: <strong>${pedido-esperado}</strong> (Faltantes del día)`:''}</div>`:''}
+                              <div class="rx137-quantity${esperado===0?' rx137-zero':''}">
+                                <div class="rx137-label">${conocido?'Cantidad preparada':'Cantidad a recibir'}</div>
+                                <div class="rx137-main"><strong>${esperado}</strong><span>${escaparHtmlPedido(item.presentacion||'Individual')}</span></div>
+                                <div class="rx137-meta">${!esComplemento&&!adicional?`<span>Solicitado: <b>${pedido}</b></span>`:''}${!esComplemento&&pedido>esperado?`<span class="rx137-short">Sin surtir: <b>${pedido-esperado}</b></span>`:''}${adicional?'<span>Adicional de Bodega</span>':''}${esComplemento?'<span>Complemento pendiente de confirmar</span>':''}${conocido&&esperado===0?'<span class="rx137-short">No se prepararon unidades</span>':''}</div>
+                              </div>
                               <div class="c69-quick" role="group" aria-label="Estado de recepción de ${escaparHtmlPedido(item.producto)}">
                                 <button id="c69Todo_${i}" type="button" data-c70-mode="RECIBIDO" aria-pressed="false" onclick="c70SeleccionarRecepcion(${i},'RECIBIDO')"><span class="c70-ico">✓</span>Recibido</button>
                                 <button id="c69Nada_${i}" type="button" data-c70-mode="NADA" aria-pressed="false" onclick="c70SeleccionarRecepcion(${i},'NADA')"><span class="c70-ico">✕</span>No recibido</button>
@@ -6590,7 +6592,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                                 <div class="c69-qty"><button type="button" class="c69-minus" onclick="cambiarCantidadRecibida(${i},-1)" aria-label="Restar una unidad">−</button>
                                 <input id="recibido_${i}" type="number" min="0" max="${Math.max(0,esperado-1)}" step="1" inputmode="numeric" value="${inicial}" aria-label="Cantidad recibida de ${escaparHtmlPedido(item.producto)}" oninput="c70CantidadManual(${i})" onblur="c70CantidadManual(${i})" />
                                 <button type="button" class="c69-plus" onclick="cambiarCantidadRecibida(${i},1)" aria-label="Sumar una unidad">+</button></div>
-                                <div class="c70-qty-help">Preparado por Bodega: ${esperado} · Elige cuántas unidades recibiste realmente.</div>
+                                <div class="c70-qty-help">Cantidad a recibir: ${esperado} · Indica lo que llegó realmente.</div>
                               </div>
                               <div class="c69-status" id="estadoRec_${i}" aria-live="polite"></div>
                               <div class="m202-dano-resumen">
@@ -9575,12 +9577,15 @@ async function verificarPassword() {
         function c226Panel(){return document.getElementById(c226Admin?'c226AdminPanel':'c226Panel');}
         function c226IdOperacion(){return (typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2,12);}
         function c226DatosAcceso(){return c226Admin?m200CredencialesAdmin():{empleado:localStorage.getItem('usuario')||'',sucursal:localStorage.getItem('sucursal')||''};}
+        function c137PuedeCobros(){return ['vendedor de ruta','despacho'].includes(normalizarEmpleado(localStorage.getItem('sucursal')));}
         async function c226Post(accion,extra){
+          if(!c226Admin&&!c137PuedeCobros())throw Error('Clientes y Cobros no está disponible para esta sucursal.');
           const r=await fetch(URL_API,{method:'POST',body:new URLSearchParams({accion,...c226DatosAcceso(),...(extra||{})}),cache:'no-store'});
           const d=await r.json();if(!r.ok||d.status!=='OK'||d.version!=='1.7.26')throw Error(d.mensaje||'Actualiza Código.gs a la versión 1.7.26.');
           return d;
         }
         function c226Abrir(admin){
+          if(!admin&&!c137PuedeCobros()){c226Datos=null;c226Seleccionado='';return volverMenuPrincipal();}
           c226Admin=!!admin;c226Seleccionado='';c226Datos=null;c226RutaCobro='';
           c226Cargar();
         }
@@ -9591,6 +9596,7 @@ async function verificarPassword() {
           catch(e){panel.innerHTML='<p style="color:#b42318">'+escaparHtmlPedido(e.message)+'</p><button type="button" onclick="c226Cargar()">↻ Reintentar</button>';}
         }
         function c226Render(){
+          if(!c226Admin&&!c137PuedeCobros()){c226Datos=null;const p=c226Panel();if(p)p.textContent='';return;}
           const panel=c226Panel(),d=c226Datos;if(!panel||!d)return;
           const clientes=(d.clientes||[]).slice().sort((a,b)=>b.saldo-a.saldo),hoy=d.cobradoHoy||{},saldo=clientes.reduce((x,c)=>x+(Number(c.saldo)||0),0);
           let html='<div class="c226-actions"><button type="button" onclick="c226Cargar()" style="background:#eaf4ff;color:#175995">↻ Actualizar saldos</button></div>';
@@ -15900,10 +15906,10 @@ async function p135CargarSugerencias(){const box=p135El('p135Sug'),seq=++p135Seq
 function p135RenderSug(){const box=p135El('p135Sug');if(!box)return;const arr=p135Sugerencias.map((x,i)=>({x,i})).filter(o=>!p135EnLista(o.x));p135Seleccion=new Set([...p135Seleccion].filter(i=>arr.some(o=>o.i===i)));box.style.display=arr.length?'block':'none';p135El('p135SugTitulo').textContent='Faltantes sugeridos ('+arr.length+')';p135El('p135SugLista').innerHTML=arr.map(({x,i})=>'<label class="p135-line"><input type="checkbox" '+(p135Seleccion.has(i)?'checked':'')+' onchange="p135Marcar('+i+',this.checked)"><span><strong>'+escaparHtmlPedido(x.producto)+'</strong><small>No disponible · '+x.cantidad+' unidades</small></span></label>').join('')+'<button type="button" id="p135Agregar" onclick="p135AgregarSeleccion()" '+(!arr.some(o=>p135Seleccion.has(o.i))?'disabled':'')+'>Agregar seleccionados</button>';}
 function p135Marcar(i,on){if(on)p135Seleccion.add(i);else p135Seleccion.delete(i);p135El('p135Agregar').disabled=!p135Seleccion.size;}
 async function p135AgregarSeleccion(){const b=p135El('p135Agregar');if(!b||b.disabled)return;b.disabled=true;const sel=[...p135Seleccion].map(i=>p135Sugerencias[i]).filter(x=>x&&!p135EnLista(x)),seq=p135Seq;try{await cargarCatalogoProductosPedido();if(seq!==p135Seq)return;const omitidos=[];for(const x of sel){if(p135EnLista(x))continue;let matches=catalogoProductosPedido.filter(y=>p135Key(y)===p135Key(x)&&(!x.codigo||y.codigo===x.codigo)&&(!x.uuid||y.uuid===x.uuid));if(matches.length!==1){omitidos.push(x.producto);continue;}const y=matches[0];listaPedidoPendiente.push({...y,cantidad:x.cantidad});}p135Seleccion.clear();p135El('p135Sug').open=false;renderizarListaPedido();if(omitidos.length)alert('Busca manualmente los productos que no se identificaron de forma única en el catálogo:\n'+omitidos.join('\n'));}catch(e){alert('No se pudieron agregar los productos: '+e.message);}finally{if(seq===p135Seq)p135RenderSug();}}
-function p135HistAbrir(k){const d=p135El('p135Hist'+k);if(d.open){p135Pag[k]=0;p135HistCargar(k);}}
-function p135HistCambiar(k,delta){p135Pag[k]=Math.max(0,p135Pag[k]+delta);p135HistCargar(k);}
-function p135HistFiltrar(k){p135Pag[k]=0;p135HistCargar(k);}
-async function p135HistCargar(k){const seq=++p135HistSeq[k],root=p135El('p135HistLista'+k);root.textContent='Consultando faltantes…';const admin=k==='a';try{const get=n=>p135El('p135'+n+k)?.value||'';const d=await p135Post(admin?'p135FaltantesAdmin':'p135FaltantesSucursal',{pagina:p135Pag[k],buscar:get('Buscar'),desde:get('Desde'),hasta:get('Hasta'),tipo:get('Tipo'),filtroSucursal:get('Sucursal')},admin);if(seq!==p135HistSeq[k])return;const rows=d.historial||[],total=d.total||0;const e=escaparHtmlPedido;if(admin){p136RenderHist(root,rows,total);return;}root.innerHTML='<small>'+total+' registro(s) · historial de faltantes de surtido</small>'+rows.map(x=>'<div class="p135-history"><strong>'+e(x.producto)+'</strong><small>'+e(x.fecha)+' · '+e(x.sucursal)+' · '+e(x.origen)+'</small><small>'+e(x.idPedido)+'</small><span>'+ (x.tipo==='NO_DISPONIBLE'?'No disponible':'Parcial')+' · Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+' · Recibido: '+x.recibido+'</span><small>Faltante original: '+x.faltante+' · Pendiente: '+x.pendiente+(x.enTransito?' · En tránsito: '+x.enTransito:'')+(x.complementado?' · Complementos recibidos: '+x.complementado:'')+(x.enRevision?' · En revisión: '+x.enRevision:'')+(x.archivado?' · Archivado':'')+'</small></div>').join('')+(!rows.length?'<p>No hay faltantes en este filtro.</p>':'')+'<div class="p135-pages"><button type="button" onclick="p135HistCambiar(\''+k+'\',-1)" '+(!p135Pag[k]?'disabled':'')+'>Anterior</button><small>Página '+(p135Pag[k]+1)+'</small><button type="button" onclick="p135HistCambiar(\''+k+'\',1)" '+((p135Pag[k]+1)*30>=total?'disabled':'')+'>Siguiente</button></div>';}catch(e){if(seq===p135HistSeq[k])root.innerHTML='<small>'+escaparHtmlPedido(e.message)+'</small><button type="button" onclick="p135HistCargar(\''+k+'\')">Reintentar</button>';}}
+function p135HistCambiar(k,delta){if(k!=='a')return;p135Pag.a=Math.max(0,p135Pag.a+delta);p135HistCargar('a');}
+function p135HistFiltrar(k){if(k!=='a')return;p135Pag.a=0;p135HistCargar('a');}
+async function p135HistCargar(k){if(k!=='a')return;const seq=++p135HistSeq.a,root=p135El('p135HistListaa');if(!root)return;root.textContent='Consultando faltantes…';try{const get=n=>p135El('p135'+n+'a')?.value||'';const d=await p135Post('p135FaltantesAdmin',{pagina:p135Pag.a,buscar:get('Buscar'),desde:get('Desde'),hasta:get('Hasta'),tipo:get('Tipo'),filtroSucursal:get('Sucursal')},true);if(seq!==p135HistSeq.a)return;p136RenderHist(root,d.historial||[],d.total||0);}catch(e){if(seq===p135HistSeq.a)root.innerHTML='<small>'+escaparHtmlPedido(e.message)+'</small><button type="button" onclick="p135HistCargar(\'a\')">Reintentar</button>';}}
+
 
 </script>
 <style>
@@ -15921,5 +15927,20 @@ function p136Actualizar(){if(p136Actual==='hist')p135HistCargar('a');else m212Ca
 function p136Limpiar(v){if(v==='hist'){p135El('p135Desdea').value='';p135El('p135Hastaa').value='';p135HistFiltrar('a');}else{p135El('m212Desde').value='';p135El('m212Hasta').value='';m212Render();}}
 function p136RenderHist(root,rows,total){const e=escaparHtmlPedido;const num=n=>e(String(n??0));root.innerHTML='<div class="p136-count">'+num(total)+' registros de faltantes de surtido</div>'+rows.map(x=>'<article class="p136-hrow"><div class="p136-htop"><strong>'+e(x.producto)+'</strong><span class="p136-kind '+(x.tipo==='NO_DISPONIBLE'?'zero':'')+'">'+(x.tipo==='NO_DISPONIBLE'?'No disponible':'Parcial')+'</span></div><div class="p136-meta">'+e(x.sucursal)+' · '+e(x.fecha)+' · '+e(x.origen)+'</div><div class="p136-metrics"><div><span>Solicitado</span><b>'+num(x.solicitado)+'</b></div><div><span>Recibido</span><b>'+num(x.recibido)+'</b></div><div><span>Faltante original</span><b>'+num(x.faltante)+'</b></div></div><div class="p136-meta">Pendiente: <b>'+num(x.pendiente)+'</b>'+(x.enTransito?' · En tránsito: '+num(x.enTransito):'')+(x.complementado?' · Complementado: '+num(x.complementado):'')+(x.enRevision?' · En revisión: '+num(x.enRevision):'')+(x.archivado?' · Archivado':'')+'</div><details><summary>Ver detalle del pedido</summary><div class="p136-meta">'+e(x.idPedido)+' · Preparado: '+num(x.preparado)+'</div></details></article>').join('')+(!rows.length?'<div class="p136-empty">No hay faltantes para estos filtros.</div>':'')+(total>30||p135Pag.a?'<div class="p136-pages"><button type="button" class="p136-quiet" onclick="p135HistCambiar(&quot;a&quot;,-1)" '+(!p135Pag.a?'disabled':'')+'>Anterior</button><span>Página '+(p135Pag.a+1)+' de '+Math.max(1,Math.ceil(total/30))+'</span><button type="button" class="p136-quiet" onclick="p135HistCambiar(&quot;a&quot;,1)" '+((p135Pag.a+1)*30>=total?'disabled':'')+'>Siguiente</button></div>':'');}
 </script>
+<style>
+/* v1.7.137 · Recepción: cantidad física como dato principal. */
+#moduloRecepcion .rx137-quantity{margin:12px 0 8px;padding:12px 14px;border:1px solid #d4e5fa;border-radius:15px;background:#eff6ff;text-align:left;}
+#moduloRecepcion .rx137-label{font-size:12px;font-weight:750;color:#385a7e;}
+#moduloRecepcion .rx137-main{display:flex;align-items:baseline;gap:9px;margin:3px 0 6px;color:#126bda;}
+#moduloRecepcion .rx137-main strong{font-size:36px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums;}
+#moduloRecepcion .rx137-main span{font-size:13px;font-weight:700;color:#365b85;overflow-wrap:anywhere;}
+#moduloRecepcion .rx137-meta{display:flex;gap:6px 15px;flex-wrap:wrap;font-size:12px;color:#526579;border-top:1px solid #dbe7f4;padding-top:8px;}
+#moduloRecepcion .rx137-meta:empty{display:none;}
+#moduloRecepcion .rx137-meta .rx137-short{color:#925914;}
+#moduloRecepcion .rx137-zero{background:#fff8ed;border-color:#f0dfbd;}
+#moduloRecepcion .rx137-zero .rx137-main strong{color:#925914;}
+#moduloRecepcion .c69-quick button{min-height:50px!important;padding:7px 3px!important;font-size:11px!important;}
+#moduloRecepcion .c69-quick button .c70-ico{font-size:19px;}
+</style>
 </body>
 </html>
