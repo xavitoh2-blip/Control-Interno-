@@ -2534,7 +2534,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.137</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.138</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -3186,9 +3186,17 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             <button type="button" onclick="m200Pestana('directas')" id="m200TabDirectas">📥 Directas</button>
             <button type="button" onclick="m200Pestana('incidencias')" id="m200TabIncidencias">🚨 Daños</button>
             <button type="button" onclick="m200Pestana('archivo')" id="m200TabArchivo">🗂️ Archivar antiguos</button>
-            <button type="button" onclick="m200Pestana('faltantes')" id="m200TabFaltantes" style="grid-column:1/-1;background:#eaf4ff;color:#155eaa;border:1px solid #c8ddfa">Faltantes · Supervisión</button>
+            <button type="button" onclick="m200Pestana('faltantes')" id="m200TabFaltantes" style="background:#eaf4ff;color:#155eaa;border:1px solid #c8ddfa">Faltantes · Supervisión</button>
+            <button type="button" onclick="m200Pestana('entregas138')" id="p138TabEntregas">Historial de entregas</button>
           </div>
-          <div id="m200AdminPedidos"></div>
+          <div id="p138Entregas" style="display:none">
+            <div class="p138-head"><h4>Historial de entregas</h4><small>Mercadería confirmada por sucursal</small></div>
+            <div class="p138-period"><button onclick="p138Periodo('hoy')">Hoy</button><button onclick="p138Periodo('ayer')">Ayer</button><button onclick="p138Periodo('semana')">7 días</button><button onclick="p138Periodo('rango')">Fechas</button></div>
+            <div id="p138Rango" class="p138-fields" hidden><label>Desde<input type="date" id="p138Desde"></label><label>Hasta<input type="date" id="p138Hasta"></label></div>
+            <div class="p138-fields"><select id="p138Sucursal" onchange="p138Cargar(0)"><option value="">Ambas sucursales</option><option>Tienda Online Shop</option><option>Mini super</option></select><input id="p138Buscar" type="search" placeholder="Buscar producto…" onkeydown="if(event.key==='Enter')p138Cargar(0)"></div>
+            <button type="button" onclick="p138Cargar(0)">Consultar entregas</button><div id="p138Estado" role="status"></div><div id="p138Lista"></div>
+            <div class="p138-fields"><button id="p138Prev" onclick="p138Cargar(p138Pagina-1)" disabled>Anterior</button><button id="p138Next" onclick="p138Cargar(p138Pagina+1)" disabled>Siguiente</button></div>
+          </div><div id="m200AdminPedidos"></div>
           <div id="m200AdminEditor" style="display:none"></div>
           <div id="m200AdminDirectas" style="display:none"></div>
           <div id="m200AdminIncidencias" style="display:none"></div>
@@ -6380,6 +6388,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const preparado=c69NumeroValido(item?.cantidadPreparada)??0;
             return ['Despachado','Despachado parcial'].includes(item?.estadoPreparacion)?preparado:pedida;
         }
+        function p138Auto(item){return item?.sinSurtir138===true&&!c71EsComplemento(item)&&c71CantidadEsperada(item)===0;}
         function c71EsComplemento(item){return item?.tipoRegistro==='COMPLEMENTO_FALTANTE';}
         function c70ClaveRecepcion(item,index){
             return [String(item.idPedido||''),String(item.lineaId||item.filaPedido||index),String(item.producto||'')].join('|');
@@ -6439,6 +6448,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const pedido=c71CantidadEsperada(item);
             const solicitado=c69NumeroValido(item.cantidadOriginal??item.cantidadPedida)??pedido;
             const modo=c70EstadoPorIndice[index]||'';
+            if(p138Auto(item)){estado.textContent='No disponible · no requiere revisión';estado.className='c69-status';return;}
             const espera=!modo||recibido===null||recibido>pedido||(modo==='PARCIAL'&&(recibido<=0||recibido>=pedido));
             ['RECIBIDO','NADA','PARCIAL'].forEach((k,j)=>{
                 const btn=document.getElementById(['c69Todo_','c69Nada_','c70Parcial_'][j]+index);
@@ -6466,14 +6476,14 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             pedidosRecepcionActuales.forEach((p,i)=>{
                 const inp=document.getElementById('recibido_'+i);
                 const modo=c70EstadoPorIndice[i];
-                if(!inp||!modo)return;
+                if(p138Auto(p)||!inp||!modo)return;
                 const v=c69NumeroValido(inp.value),pedido=c71CantidadEsperada(p);
                 if(v===null||v>pedido||(modo==='PARCIAL'&&(v<=0||v>=pedido))){invalidos++;return;}
                 revisados++;
                 if(v===pedido)coinciden++;else diferencias++;
             });
-            const total=pedidosRecepcionActuales.length,pendientes=total-revisados;
-            const pct=total?Math.round(revisados/total*100):0;
+            const total=pedidosRecepcionActuales.filter(p=>!p138Auto(p)).length,pendientes=total-revisados;
+            const pct=total?Math.round(revisados/total*100):100;
             [['c69Total',total],['c70Revisados',revisados],['c70Pendientes',pendientes],['c69Diferencias',diferencias],['c69Coinciden',coinciden],['c69Porcentaje',pct+'%']].forEach(([id,v])=>{
                 const e=document.getElementById(id);if(e)e.textContent=v;
             });
@@ -6483,7 +6493,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 btn.disabled=pendientes>0||invalidos>0;
                 btn.textContent=invalidos?'⚠️ Corrige las cantidades inválidas':pendientes?'⏳ Revisa todos los productos ('+revisados+'/'+total+')':'✓ Guardar revisión de llegada';
             }
-            document.querySelectorAll('[data-p133-recepcion]').forEach(b=>{const ix=b.dataset.p133Recepcion.split(',').map(Number);const n=ix.filter(i=>{const mode=c70EstadoPorIndice[i],v=c69NumeroValido(document.getElementById('recibido_'+i)?.value),p=c71CantidadEsperada(pedidosRecepcionActuales[i]);return !!mode&&v!==null&&v<=p&&!(mode==='PARCIAL'&&(v<=0||v>=p));}).length;b.disabled=p133Recibiendo||n!==ix.length;b.textContent=n===ix.length?'Guardar recepción de esta sección':'Revisados '+n+'/'+ix.length;});
+            document.querySelectorAll('[data-p133-recepcion]').forEach(b=>{const ix=b.dataset.p133Recepcion.split(',').map(Number);const manual=ix.filter(i=>!p138Auto(pedidosRecepcionActuales[i]));const n=manual.filter(i=>{const mode=c70EstadoPorIndice[i],v=c69NumeroValido(document.getElementById('recibido_'+i)?.value),p=c71CantidadEsperada(pedidosRecepcionActuales[i]);return !!mode&&v!==null&&v<=p&&!(mode==='PARCIAL'&&(v<=0||v>=p));}).length;b.disabled=p133Recibiendo||n!==manual.length;b.textContent=n===manual.length?'Guardar recepción de esta sección':'Revisados '+n+'/'+manual.length;});
             c69AplicarFiltros();
         }
         function c69FiltroRecepcion(filtro){
@@ -6501,12 +6511,14 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     const val=c69NumeroValido(document.getElementById('recibido_'+i)?.value);
                     const revisado=!!c70EstadoPorIndice[i]&&val!==null&&val<=c71CantidadEsperada(item)&&!(c70EstadoPorIndice[i]==='PARCIAL'&&(val<=0||val>=c71CantidadEsperada(item)));
                     const igual=revisado&&val===c71CantidadEsperada(item);
+                    if(p138Auto(item)){card.hidden=c69FiltroActual!=='todos'||!!c69BusquedaActual&&!String(item.producto).toLowerCase().includes(c69BusquedaActual);if(!card.hidden)n++;return;}
                     const filtro=c69FiltroActual==='todos'||(c69FiltroActual==='pendientes'&&!revisado)||(c69FiltroActual==='iguales'&&igual)||(c69FiltroActual==='diferencias'&&revisado&&!igual);
                     const texto=[item.producto,item.idPedido,item.solicito,item.fecha].join(' ').toLowerCase();
                     const visible=filtro&&(!c69BusquedaActual||texto.includes(c69BusquedaActual));
                     card.hidden=!visible;
                     if(visible)n++;
                 });
+                grupo.querySelectorAll('.p138-no-stock').forEach(d=>{d.hidden=!Array.from(d.querySelectorAll('.c69-card')).some(c=>!c.hidden);});
                 grupo.hidden=n===0;
             });
             const visible=Array.from(document.querySelectorAll('#listaRecepcionPedidos .c69-group')).some(x=>!x.hidden);
@@ -6541,8 +6553,8 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                         const fa=c69FechaVisible(a[1].item.fecha).orden,fb=c69FechaVisible(b[1].item.fecha).orden;
                         return fb.localeCompare(fa)||b[1].indices[0]-a[1].indices[0];
                     });
-                    let html=`<div class="c71-note">📦 <strong>Revisión de llegada:</strong> Bodega ya envió los productos. Selecciona lo que llegó, sin aprobar el envío. Lo que Bodega no tuvo va a Faltantes del día; si algo enviado no llegó, se reporta a Despacho.</div><section class="c69-dashboard" aria-label="Resumen de cantidades a recibir">
-                        <div class="c69-stats"><div class="c69-stat"><strong id="c69Total">0</strong><span>PRODUCTOS</span></div>
+                    let html=`<div class="c71-note">📦 <strong>Revisión de llegada:</strong> Revisa únicamente la mercadería preparada. Los productos no disponibles se registran en cero al guardar; las diferencias de entrega se reportan a Despacho.</div><section class="c69-dashboard" aria-label="Resumen de cantidades a recibir">
+                        <div class="c69-stats"><div class="c69-stat"><strong id="c69Total">0</strong><span>POR RECIBIR</span></div>
                           <div class="c69-stat"><strong id="c70Revisados">0</strong><span>REVISADOS</span></div>
                           <div class="c69-stat"><strong id="c70Pendientes">0</strong><span>PENDIENTES</span></div>
                           <div class="c69-stat"><strong id="c69Diferencias">0</strong><span>DIFERENCIAS</span></div></div>
@@ -6565,8 +6577,16 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                           <div class="c69-who">📅 ${escaparHtmlPedido(fecha.texto)}</div></div>
                           <div class="c69-date" aria-label="Fecha: ${escaparHtmlPedido(fecha.texto)}">${fecha.dia==='—'?`<div class="c69-date-fallback">Sin fecha</div>`:`<span class="c69-day">${fecha.dia}</span><span class="c69-month">${fecha.mes}</span><span class="c69-year">${fecha.anio}</span>`}</div>
                         </div>`;
-                        g.indices.forEach(i=>{
+                        const manuales=g.indices.filter(i=>!p138Auto(pedidosRecepcionActuales[i])), automaticos=g.indices.filter(i=>p138Auto(pedidosRecepcionActuales[i]));
+                        [...manuales,...automaticos].forEach((i,pos)=>{
                             const item=pedidosRecepcionActuales[i];
+                            if(p138Auto(item)){
+                              if(pos===manuales.length)html+=`<details class="p138-no-stock"><summary>No disponibles (${automaticos.length}) · sin revisión</summary>`;
+                              c70EstadoPorIndice[i]='NADA';
+                              html+=`<article class="c69-card p138-auto-card" id="c69Item_${i}" data-index="${i}"><strong>${escaparHtmlPedido(item.producto)}</strong><div>Solicitado: ${c69NumeroValido(item.cantidadPedida)??0} · Preparado: 0</div><input type="hidden" id="recibido_${i}" value="0"><div id="estadoRec_${i}" class="c69-status">No disponible · no requiere revisión</div></article>`;
+                              if(pos===g.indices.length-1)html+='</details>';
+                              return;
+                            }
                             const pedido=c69NumeroValido(item.cantidadPedida)??0;
                             const preparado=c69NumeroValido(item.cantidadPreparada)??0;
                             const esperado=c71CantidadEsperada(item);
@@ -6619,6 +6639,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     cont.innerHTML=html;
                     m200RestaurarDanosRec();
                     pedidosRecepcionActuales.forEach((item,i)=>{
+                        if(p138Auto(item)){delete m200DanosRecepcion[m200ClaveDanoRec(item)];delete m202DanoAbierto[m200ClaveDanoRec(item)];return;}
                         const antes=c70Snapshot.get(c70ClaveRecepcion(item,i));
                         if(!antes)return;
                         const inp=document.getElementById('recibido_'+i);
@@ -6627,7 +6648,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     });
                     // Ningún producto se marca «recibido» automáticamente.
                     pedidosRecepcionActuales.forEach((_,i)=>actualizarEstadoRecepcion(i));
-                    c69AplicarFiltros();
+                    c69ActualizarResumen();
                 })
                 .catch(err=>{
                     console.error('Error cargando recepción:',err);
@@ -6640,6 +6661,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const indices=Array.isArray(seccion)?[...new Set(seccion)]:pedidosRecepcionActuales.map((_,i)=>i);
             if(!indices.length||indices.some(i=>!pedidosRecepcionActuales[i]))return;
             for (const i of indices) {
+                if(p138Auto(pedidosRecepcionActuales[i]))continue;
                 if(!c70EstadoPorIndice[i])return alert('Hay productos sin revisar. Revisa «'+pedidosRecepcionActuales[i].producto+'» antes de confirmar.');
                 const valor=c69NumeroValido(document.getElementById('recibido_'+i)?.value);
                 const esperado=c71CantidadEsperada(pedidosRecepcionActuales[i]);
@@ -6649,6 +6671,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             }
             if((c69FiltroActual!=='todos'||c69BusquedaActual)&&!confirm('Se guardará la sección seleccionada, incluyendo sus productos ocultos por filtros. ¿Continuar?'))return;
             for(const i of indices){
+                if(p138Auto(pedidosRecepcionActuales[i]))continue;
                 m200RecordarDanoRec(i);
                 const x=m200DanosRecepcion[m200ClaveDanoRec(pedidosRecepcionActuales[i])]||{};
                 const recibidos=Number(document.getElementById('recibido_'+i)?.value)||0;
@@ -12837,7 +12860,7 @@ setInterval(()=>{
        throw Error('Primero ingresa al Panel Administrativo.');
      if(!m201TokenSupervisor)throw Error('La sesión privada venció. Sal del Panel Administrativo y vuelve a ingresar para renovarla.');
      await m200CargarAdmin();
-     if(tabSolicitada==='archivo')await m211CargarAdmin();
+     if(tabSolicitada==='archivo')await m211CargarAdmin();if(m200Tab==='entregas138')p138Cargar(0);
    }catch(e){
      m201TokenSupervisor='';
      info.textContent='⚠️ '+e.message;
@@ -12951,7 +12974,7 @@ setInterval(()=>{
      m200PedidoEditando=null;m200Borrador=[];m200RenderAdmin();
    }catch(e){info.textContent='⚠️ '+e.message;}
  }
- function m200Pestana(tab){m200Tab=tab;m200PedidoEditando=null;m200RenderAdmin();if(tab==='archivo')m211CargarAdmin();if(tab==='faltantes')p136Vista(p136Actual);}
+ function m200Pestana(tab){m200Tab=tab;m200PedidoEditando=null;m200RenderAdmin();if(tab==='archivo')m211CargarAdmin();if(tab==='faltantes')p136Vista(p136Actual);if(tab==='entregas138')p138Periodo(p138PeriodoActual);}
  // v1.7.13: archivo selectivo de faltantes sin cambiar el pedido original.
  let m212Datos=null,m213Seleccion=new Set(),m213Grupos=[],m213Ocupado=false;
  async function m212CargarAdmin(){
@@ -13152,7 +13175,7 @@ setInterval(()=>{
  }
  function m200RenderAdmin(){
    if(!m200Panel)return;
-   for(const [tipo,id] of [['pedidos','m200AdminPedidos'],['directas','m200AdminDirectas'],['incidencias','m200AdminIncidencias'],['archivo','m211AdminArchivo'],['faltantes','m212AdminFaltantes']]){
+   for(const [tipo,id] of [['pedidos','m200AdminPedidos'],['directas','m200AdminDirectas'],['incidencias','m200AdminIncidencias'],['archivo','m211AdminArchivo'],['faltantes','m212AdminFaltantes'],['entregas138','p138Entregas']]){
      document.getElementById(id).style.display=m200Tab===tipo?'block':'none';
    }
    document.getElementById('m200AdminEditor').style.display=m200PedidoEditando?'block':'none';
@@ -15942,5 +15965,14 @@ function p136RenderHist(root,rows,total){const e=escaparHtmlPedido;const num=n=>
 #moduloRecepcion .c69-quick button{min-height:50px!important;padding:7px 3px!important;font-size:11px!important;}
 #moduloRecepcion .c69-quick button .c70-ico{font-size:19px;}
 </style>
+<style>
+#moduloRecepcion .p138-no-stock{margin:12px 0;background:#f2f5fa;border:1px solid #dbe4ee;border-radius:14px;padding:12px;color:#4f6178}#moduloRecepcion .p138-no-stock summary{cursor:pointer;font-weight:750;font-size:13px}#moduloRecepcion .p138-auto-card{padding:9px!important;margin:6px 0!important;font-size:12px}#moduloRecepcion .p138-auto-card .c69-status{font-size:11px;padding:4px;margin:4px 0}#moduloRecepcion .p138-no-stock[hidden],#moduloRecepcion .p138-auto-card[hidden],#p138Rango[hidden]{display:none!important}
+#p138Entregas{padding:12px 0;text-align:left}#p138Entregas .p138-head h4{font-size:21px;color:#183c65;margin:0 0 4px}#p138Entregas .p138-head small{color:#64748b}#p138Entregas .p138-period,#p138Entregas .p138-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}#p138Entregas .p138-period{grid-template-columns:repeat(4,minmax(0,1fr))}#p138Entregas .p138-period button{padding:7px 4px!important;background:#e9f1fb!important;color:#24496e!important;box-shadow:none!important;font-size:12px}#p138Entregas .p138-period button.active{background:#087cff!important;color:white!important}#p138Entregas input,#p138Entregas select{min-width:0;width:100%;font-size:13px}#p138Entregas .p138-card{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid #dce7f4;border-radius:14px;background:white;margin:8px 0}#p138Entregas .p138-card small{display:block;color:#60748b;font-size:11px;margin-top:4px;overflow-wrap:anywhere}#p138Entregas .p138-num{flex:none;text-align:right;color:#126bda;font-size:23px;font-weight:850}#p138Estado{font-size:12px;color:#56718c;margin:9px 0}#p138Entregas .p138-date{font-weight:800;color:#315e8a;margin-top:14px;font-size:13px}
+</style><script>
+let p138Pagina=0,p138PeriodoActual='ayer',p138Solicitud=0;
+function p138Dia(delta){let f=new Date(Date.now()-6*3600000);f.setUTCDate(f.getUTCDate()+delta);return f.toISOString().slice(0,10);}
+function p138Periodo(v){p138PeriodoActual=v;const box=document.getElementById('p138Rango');box.hidden=v!=='rango';document.querySelectorAll('#p138Entregas .p138-period button').forEach((b,i)=>b.classList.toggle('active',['hoy','ayer','semana','rango'][i]===v));if(v!=='rango'){document.getElementById('p138Desde').value=p138Dia(v==='ayer'?-1:v==='semana'?-6:0);document.getElementById('p138Hasta').value=p138Dia(v==='ayer'?-1:0);p138Cargar(0);}else if(!document.getElementById('p138Desde').value){document.getElementById('p138Desde').value=p138Dia(-1);document.getElementById('p138Hasta').value=p138Dia(0);}}
+async function p138Cargar(page){const id=++p138Solicitud,el=n=>document.getElementById(n),estado=el('p138Estado');page=Math.max(0,page||0);el('p138Prev').disabled=el('p138Next').disabled=true;el('p138Lista').replaceChildren();estado.textContent='Consultando entregas…';try{const d=await m200PostAdmin({accion:'p138HistorialEntregas',desde:el('p138Desde').value,hasta:el('p138Hasta').value,filtroSucursal:el('p138Sucursal').value,buscar:el('p138Buscar').value,pagina:page});if(id!==p138Solicitud)return;p138Pagina=page;estado.textContent=d.total+' líneas recibidas · '+d.productos+' productos distintos · Página '+(page+1);let fecha='';el('p138Lista').innerHTML=d.entregas.map(x=>{let cab='';if(fecha!==x.fecha.slice(0,10)){fecha=x.fecha.slice(0,10);cab='<div class="p138-date">'+m200Esc(fecha)+'</div>';}return cab+'<div class="p138-card"><div style="min-width:0"><b>'+m200Esc(x.producto)+'</b><small>'+m200Esc(x.sucursal)+' · Desde '+m200Esc(x.origen)+'</small><small>'+m200Esc(x.fecha)+' · '+m200Esc(x.empleado||'Sin responsable registrado')+'</small><small>Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+(x.tipo==='Complemento'?' · Complemento':'')+'</small><small>'+m200Esc(x.idPedido)+'</small></div><div class="p138-num">'+x.recibido+'<small>Recibido</small><small>'+m200Esc(x.presentacion||'')+'</small></div></div>';}).join('')||'<p>No hay entregas confirmadas en estas fechas.</p>';el('p138Prev').disabled=page===0;el('p138Next').disabled=(page+1)*40>=d.total;}catch(e){if(id===p138Solicitud)estado.textContent='⚠️ '+e.message;}}
+</script>
 </body>
 </html>
