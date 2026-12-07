@@ -2514,6 +2514,17 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
 
 </style>
     <link rel="stylesheet" href="./asistencia22.css?v=20261117_22">
+
+<style id="c142Estilos">
+#c227ListaClientes .c239-formas{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#c227ListaClientes .c239-formas .c239-pago-mixto{grid-column:auto}
+#c227ListaClientes .c239-formas button{font-size:12px!important;padding:7px 3px!important;min-height:46px!important;line-height:1.2}
+#c227ListaClientes .c142-sync{background:#f4f8fd;border:1px solid #dbe6f4;border-radius:13px;padding:9px 11px;margin:0 0 10px;text-align:left;font-size:12px;color:#345475;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#c227ListaClientes .c142-sync button{width:auto!important;min-height:34px!important;padding:6px 9px!important;margin:0!important;font-size:12px!important;background:#e5effc!important;color:#17558c!important;box-shadow:none!important;border-radius:9px!important}
+#c227ListaClientes .c142-local{font-size:12px;color:#946019;padding:0 14px 8px;text-align:left;font-weight:700}
+#c227ListaClientes .c142-local button{width:auto!important;min-height:34px!important;padding:6px 9px!important;margin:4px 0!important;font-size:12px!important;background:#e5effc!important;color:#17558c!important;box-shadow:none!important}
+#c227ListaClientes .c142-local:empty{display:none}
+</style>
 </head>
 <body>
 <div id="c42PortalPrueba" class="card" style="display:none;max-width:490px;text-align:left;">
@@ -2534,7 +2545,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.139</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.142</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -8845,6 +8856,7 @@ async function verificarPassword() {
           }
         }
         function c244CambiarRutaClientes(id){
+          if(c233Guardando){c277PintarSelectorClientes();return;}
           if(!c244RutasClientes.some(x=>x.idRuta===id)||id===c244RutaClientes)return;
           c244RutaClientes=id;sessionStorage.setItem('c244RutaClientes',id);
           c240ClienteActivo=null;c240FiltroEstado='pendientes';c241UltimoTicketConfirmado=null;
@@ -8871,6 +8883,82 @@ async function verificarPassword() {
         // confirme las dos fases, entrega y pago, bajo los mismos IDs persistidos.
         let c267GPS=null,c267TicketGPS='',c267DBPromesa=null;
         let c267Pendientes=[],c267Preparacion=null,c267Sincronizando=false,c267UsandoCacheOffline=false;
+        // v1.7.142 · Despacho local primero. No cambia el esquema IndexedDB ni IDs.
+        let c142ClaveDatos='',c142FechaCache=0,c142RefrescoPendiente=false,c142RefrescoTimer=null,c142Cargando=false,c142Aviso='',c142Bloqueo='',c142UltimaConsulta=0;
+        function c142Despacho(){return !c227EsAdminLogistica()&&c267Identidad().sucursal==='Despacho';}
+        function c142MismaVista(){return c142ClaveDatos===c267CacheId(c244RutaClientes);}
+        function c142Registro(id,ticket){const u=c267Identidad();return c267Pendientes.find(x=>String(x.idRuta)===String(id)&&String(x.ticket)===String(ticket)&&x.empleado===u.empleado&&x.sucursal===u.sucursal)||null;}
+        function c142LineasCoinciden(d,x,permitirVacias){
+          let productos;try{productos=JSON.parse(x.payload.productos);}catch(_){return false;}
+          const ls=(d?.lineas||[]).filter(l=>String(l.ticket)===String(x.ticket));
+          if(!Array.isArray(productos)||!ls.length||ls.length!==productos.length)return false;
+          const mapa=new Map(productos.map(p=>[String(p.producto),p.entregado]));
+          return mapa.size===ls.length&&new Set(ls.map(l=>String(l.producto))).size===ls.length&&ls.every(l=>{
+            const n=mapa.get(String(l.producto));return Number.isInteger(n)&&n>=0&&n<=Number(l.cantidad)&&((permitirVacias&&l.entregado==='')||(l.entregado!==''&&Number(l.entregado)===n));
+          });
+        }
+        function c142PagoCoincide(d,x){
+          const c=(d?.clientes||[]).find(v=>String(v.ticket)===String(x.ticket)),p=x.pago;
+          if(!c||!p)return false;
+          if(p.tipo==='SIN_COBRO')return c.pagoEstado==='SIN_REGISTRAR';
+          return c.pagoEstado===p.tipo&&Math.abs(Number(c.pagoMonto)-Number(p.monto))<0.005&&
+            (p.tipo!=='MIXTO'||(Math.abs(Number(c.pagoEfectivo)-Number(p.efectivo))<0.005&&Math.abs(Number(c.pagoCredito)-Number(p.credito))<0.005));
+        }
+        function c142Confirmado(d,x){return c142LineasCoinciden(d,x,false)&&c142PagoCoincide(d,x);}
+        function c142AplicarConfirmado(d,x){
+          // Solo proyectar una respuesta OK del servidor, nunca un ticket en cola.
+          // Si el servidor muestra cantidades/cobro distintos, no sobrescribirlos.
+          if(x.estado!=='CONFIRMADO'||!c142LineasCoinciden(d,x,true)||!x.pago)return false;
+          if(c142Confirmado(d,x))return true;
+          // Una respuesta obtenida DESPUÉS del acuse prevalece sobre la proyección local.
+          if(c142FechaCache&&Date.parse(x.confirmadoEn||'')<c142FechaCache)return false;
+          const c=(d.clientes||[]).find(v=>String(v.ticket)===String(x.ticket));
+          if(!c||(c.pagoEstado!=='SIN_REGISTRAR'&&!c142PagoCoincide(d,x)))return false;
+          const mapa=new Map(JSON.parse(x.payload.productos).map(p=>[String(p.producto),p.entregado]));
+          d.lineas.filter(l=>String(l.ticket)===String(x.ticket)).forEach(l=>{
+            if(l.entregado!=='')return;const n=mapa.get(String(l.producto));l.entregado=n;l.estadoEntrega=n===Number(l.cantidad)?'COMPLETO':n===0?'NO_ENTREGADO':'PARCIAL';l.confirmadoPor=x.empleado;l.fechaEntrega=x.confirmadoEn||x.fecha;
+          });
+          if(x.pago.tipo!=='SIN_COBRO'&&c.pagoEstado==='SIN_REGISTRAR'){
+            c.pagoEstado=x.pago.tipo;c.pagoMonto=x.pago.monto;c.pagoEfectivo=x.pago.efectivo;c.pagoCredito=x.pago.credito;c.cobradoPor=x.empleado;
+          }
+          return c142Confirmado(d,x);
+        }
+        function c142ProyectarConfirmados(){if(!c142Despacho()||!c142MismaVista()||!c227DatosUI)return;for(const x of c267Pendientes)if(x.estado==='CONFIRMADO'&&c142Registro(c244RutaClientes,x.ticket)===x)c142AplicarConfirmado(c227DatosUI,x);}
+        function c142Estado(lineas){const x=c267PendienteTicket(c244RutaClientes,lineas[0]?.ticket);return x?'guardados':c240EstadoTicket(lineas);}
+        function c142LocalHTML(x){if(!x)return '';const estado=x.estado==='CONFIRMADO'?'✓ Confirmado por el servidor · Actualiza el Kardex para revisar':x.estado==='ERROR'?'⚠️ Requiere revisión':x.enviando?'Enviando…':'Guardado en el teléfono · Por sincronizar';return '<div style="color:'+(x.estado==='ERROR'?'#b42318':'inherit')+'">'+estado+'</div>'+(x.estado==='PENDIENTE'?'<button type="button" onclick="c267SincronizarManual(\''+escaparHtmlPedido(x.operacion)+'\')">↻ Sincronizar</button>':'');}
+        function c142PintarResumen(){
+          const el=document.getElementById('c142Resumen');if(!el)return;
+          const u=c267Identidad(),xs=c267Pendientes.filter(x=>x.empleado===u.empleado&&x.sucursal===u.sucursal&&x.estado!=='CONFIRMADO');
+          const n=xs.filter(x=>String(x.idRuta)===String(c244RutaClientes)).length,err=xs.filter(x=>x.estado==='ERROR').length;
+          const estado=c142Bloqueo?'Requiere actualizar':navigator.onLine?(c267Sincronizando?'Sincronizando…':c142Cargando?'Actualizando…':c267UsandoCacheOffline?'Copia local':'Con conexión'):'Sin conexión';
+          const fecha=c267UsandoCacheOffline&&c142FechaCache?' · Copia '+c241FechaCorta(new Date(c142FechaCache).toISOString()):'';
+          el.innerHTML='<span><b>'+estado+'</b> · '+n+' por sincronizar'+(xs.length>n?' ('+(xs.length-n)+' de otras rutas)':'')+(err?' · '+err+' por revisar':'')+escaparHtmlPedido(fecha)+((c142Bloqueo||c142Aviso)?'<br>'+escaparHtmlPedido(c142Bloqueo||c142Aviso):'')+'</span><span><button type="button" onclick="c240CambiarFiltro(\'guardados\')">Ver guardados</button> <button type="button" onclick="c142SincronizarTodo()">Actualizar</button></span>';
+        }
+        function c142ActualizarFila(x){
+          if(!c142Despacho()||!c142MismaVista()||c227Vista!=='clientes'||!c227DatosUI||String(x.idRuta)!==String(c244RutaClientes)||x.empleado!==c267Identidad().empleado||x.sucursal!==c267Identidad().sucursal)return;
+          if(x.estado==='CONFIRMADO')c142AplicarConfirmado(c227DatosUI,x);
+          // No reconstruir el editor de otro cliente ni perder un monto digitado.
+          if(c240ClienteActivo){if(String(c240ClienteActivo)===String(x.ticket)&&!c233Guardando)c227Render();return;}
+          const ls=c227DatosUI.lineas.filter(l=>String(l.ticket)===String(x.ticket));
+          const fila=Array.from(document.querySelectorAll('#c227ListaClientes .c240-cliente-item')).find(e=>e.dataset.ticket===String(x.ticket));
+          if(fila&&ls.length){fila.dataset.estado=c142Estado(ls);const local=fila.querySelector('.c142-local');if(local)local.innerHTML=c142LocalHTML(c267PendienteTicket(c244RutaClientes,x.ticket));}
+          const counts={pendientes:0,completos:0,parciales:0,guardados:0,todos:0};
+          document.querySelectorAll('#c227ListaClientes .c240-cliente-item').forEach(e=>{counts.todos++;if(e.dataset.estado in counts)counts[e.dataset.estado]++;});
+          document.querySelectorAll('#c227ListaClientes .c240-filtros button[data-filtro]').forEach(b=>{const num=b.querySelector('b');if(num)num.textContent=counts[b.dataset.filtro]||0;});
+          if(x.estado==='CONFIRMADO'&&!c267PendienteTicket(c244RutaClientes,x.ticket)){
+            const box=document.getElementById('c227ListaClientes'),busca=document.getElementById('c227Buscar');
+            if(box&&busca){box.querySelector('.c241-ultimo')?.remove();const imprimir=escaparHtmlPedido(JSON.stringify(String(x.ticket)));busca.insertAdjacentHTML('afterend','<div class="c241-ultimo"><span>✓ Ticket #'+escaparHtmlPedido(x.ticket)+' sincronizado</span><button type="button" class="c241-imprimir" onclick="c241Imprimir('+imprimir+')">🧾 Imprimir</button><button type="button" aria-label="Cerrar aviso" class="c241-cerrar" onclick="c241UltimoTicketConfirmado=null;this.parentElement.remove()">×</button></div>');}
+          }
+          c142PintarResumen();c227Filtrar(c227Buscador);
+        }
+        function c142Ocupado(){return !!c240ClienteActivo||c233Guardando||document.activeElement?.id==='c227Buscar';}
+        function c142ProgramarRefresco(){
+          c142RefrescoPendiente=true;
+          if(c142RefrescoTimer||c142Cargando||!c142Despacho()||!navigator.onLine||c267Sincronizando||c227Vista!=='clientes'||!c142MismaVista()||c142Ocupado())return;
+          c142RefrescoTimer=setTimeout(()=>{c142RefrescoTimer=null;if(c142RefrescoPendiente&&!c142Ocupado()&&!c267Sincronizando&&!c142Cargando&&c227Vista==='clientes'&&c142MismaVista()&&navigator.onLine)c227Cargar(true);},Math.max(1200,30000-(Date.now()-c142UltimaConsulta)));
+        }
+        function c142SincronizarTodo(){if(navigator.onLine===false){c142Aviso='Sin señal. Los registros siguen en el teléfono.';c142PintarResumen();return;}c142Aviso='';c267Sincronizar().finally(()=>{if(c142Despacho()&&!c142Ocupado()&&!c142Cargando&&!c267Sincronizando)c227Cargar(true);else c142ProgramarRefresco();});}
+
         function c267CapturarGPS(ticket){
           c267TicketGPS=String(ticket);c267GPS=null;
           if(!navigator.geolocation||!window.isSecureContext)return;
@@ -8883,46 +8971,88 @@ async function verificarPassword() {
           }catch(_){/* GPS opcional: una denegación no bloquea la entrega. */}
         }
         function c267GpsActual(ticket){return c267TicketGPS===String(ticket)&&c267GPS&&Date.now()-c267GPS.obtenida<120000?c267GPS:null;}
+        // v1.7.141: recuperar conexiones IndexedDB cerradas (incluido iOS).
+        // La base, su versión y las claves de operación permanecen intactas.
         function c267DB(){
           if(c267DBPromesa)return c267DBPromesa;
           if(!('indexedDB' in window))return Promise.reject(Error('Este navegador no admite almacenamiento de tickets sin conexión.'));
-          c267DBPromesa=new Promise((resolve,reject)=>{
+          let prom;
+          const apertura=new Promise((resolve,reject)=>{
             const req=indexedDB.open('OnlineShopEntregasOffline267',1);
             req.onupgradeneeded=()=>{
               const db=req.result;
               if(!db.objectStoreNames.contains('rutas'))db.createObjectStore('rutas',{keyPath:'id'});
               if(!db.objectStoreNames.contains('entregas'))db.createObjectStore('entregas',{keyPath:'operacion'});
             };
-            req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();c267DBPromesa=null;};resolve(db);};
+            req.onsuccess=()=>{
+              const db=req.result;
+              // Una apertura que fue bloqueada y luego terminó no debe sustituir otra conexión.
+              if(c267DBPromesa!==prom){db.close();return;}
+              const invalidar=()=>{if(c267DBPromesa===prom)c267DBPromesa=null;};
+              db.onclose=invalidar;
+              db.onversionchange=()=>{invalidar();db.close();};
+              resolve(db);
+            };
             req.onerror=()=>reject(req.error||Error('No se pudo abrir el almacenamiento local.'));
             req.onblocked=()=>reject(Error('Cierra las otras pestañas de Online Shop e intenta nuevamente.'));
-          }).catch(e=>{c267DBPromesa=null;throw e;});
-          return c267DBPromesa;
+          });
+          prom=apertura.catch(e=>{if(c267DBPromesa===prom)c267DBPromesa=null;throw e;});
+          c267DBPromesa=prom;
+          return prom;
         }
         async function c267DBAccion(hoja,modo,operacion,valor){
-          const db=await c267DB();
+          let tx;
+          for(let intento=0;intento<2;intento++){
+            const prom=c267DB(),db=await prom;
+            try{tx=db.transaction(hoja,modo);break;}
+            catch(e){
+              const cerrada=e?.name==='InvalidStateError'||/connection is clos|database is clos|connection is not open/i.test(String(e?.message||''));
+              if(!cerrada)throw e;
+              if(c267DBPromesa===prom)c267DBPromesa=null;
+              try{db.close();}catch(_){}
+              if(intento===1)throw Error('No se pudo recuperar el almacenamiento local. Conserva los datos de la aplicación y actualiza el Kardex antes de volver a confirmar.');
+              // Solo reintentar la APERTURA: aún no empezó ninguna escritura.
+            }
+          }
           return new Promise((resolve,reject)=>{
-            let resultado;
-            const tx=db.transaction(hoja,modo),sh=tx.objectStore(hoja);
+            let resultado,errorLocal;
+            tx.oncomplete=()=>resolve(resultado);
+            tx.onerror=()=>reject(errorLocal||tx.error||Error('No se pudo guardar en este dispositivo.'));
+            tx.onabort=()=>reject(errorLocal||tx.error||Error('Se canceló el guardado local.'));
+            const sh=tx.objectStore(hoja);
+            if(operacion==='guardarTicket'){
+              // Buscar y guardar en la misma transacción, también frente a otra pestaña.
+              const lectura=sh.getAll();
+              lectura.onsuccess=()=>{
+                const existente=(lectura.result||[]).find(x=>String(x.idRuta)===String(valor.idRuta)&&String(x.ticket)===String(valor.ticket));
+                if(existente){
+                  c267Pendientes=c267Pendientes.filter(x=>x.operacion!==existente.operacion).concat(existente);
+                  errorLocal=Error('Ya existe una confirmación pendiente de este ticket en el dispositivo. No lo confirmes nuevamente; revisa su sincronización.');
+                  tx.abort();return;
+                }
+                try{const req=sh.add(valor);req.onsuccess=()=>{resultado=req.result;};}
+                catch(e){errorLocal=e;tx.abort();}
+              };
+              return;
+            }
             const req=operacion==='put'?sh.put(valor):operacion==='delete'?sh.delete(valor):operacion==='get'?sh.get(valor):sh.getAll();
             req.onsuccess=()=>{resultado=req.result;};
-            tx.oncomplete=()=>resolve(resultado);
-            tx.onerror=()=>reject(tx.error||Error('No se pudo guardar en este dispositivo.'));
-            tx.onabort=()=>reject(tx.error||Error('Se canceló el guardado local.'));
           });
         }
         function c267Identidad(){return {empleado:localStorage.getItem('usuario')||'',sucursal:localStorage.getItem('sucursal')||''};}
         function c267CacheId(idRuta){const u=c267Identidad();return JSON.stringify([u.sucursal,u.empleado,String(idRuta||'')]);}
         function c267PendienteTicket(idRuta,ticket){
           const u=c267Identidad();
-          return c267Pendientes.find(x=>String(x.idRuta)===String(idRuta)&&String(x.ticket)===String(ticket)&&x.empleado===u.empleado&&x.sucursal===u.sucursal)||null;
+          const x=c142Registro(idRuta,ticket);
+          if(x?.estado==='CONFIRMADO'&&c142MismaVista()&&String(idRuta)===String(c244RutaClientes)&&c142Confirmado(c227DatosUI,x))return null;
+          return x;
         }
         async function c267PrepararOffline(){
           if(c267Preparacion)return c267Preparacion;
           c267Preparacion=c267DBAccion('entregas','readonly','all').then(rows=>{
             c267Pendientes=Array.isArray(rows)?rows:[];
             if(navigator.onLine)c267Sincronizar();
-          }).catch(e=>{console.warn('Tickets sin conexión no disponibles:',e.message);c267Pendientes=[];});
+          }).catch(e=>{console.warn('Tickets sin conexión no disponibles:',e.message);c267Preparacion=null; /* conservar pendientes conocidos y permitir una nueva lectura */});
           return c267Preparacion;
         }
         async function c267GuardarPendiente(p,pago){
@@ -8932,7 +9062,7 @@ async function verificarPassword() {
           const registro={operacion:p.operacion,payload:{...p},idRuta:p.idRuta,ticket:p.ticket,
             empleado:u.empleado,sucursal:u.sucursal,fecha:new Date().toISOString(),
             pago:pago?{tipo:pago.tipo,monto:pago.monto,efectivo:pago.efectivo,credito:pago.credito}:null,estado:'PENDIENTE',mensaje:''};
-          await c267DBAccion('entregas','readwrite','put',registro);
+          await c267DBAccion('entregas','readwrite','guardarTicket',registro);
           c267Pendientes=c267Pendientes.filter(x=>x.operacion!==registro.operacion).concat(registro);
           return registro;
         }
@@ -8951,15 +9081,16 @@ async function verificarPassword() {
         }
         async function c267Sincronizar(soloOperacion){
           if(c267Sincronizando||navigator.onLine===false||!c267Pendientes.length)return;
-          c267Sincronizando=true;let actualizo=false;
+          c267Sincronizando=true;let actualizo=false;const procesados=new Set();c142PintarResumen();
           try{
             const u=c267Identidad();
-            for(const x of c267Pendientes.slice()){
-              if(x.estado!=='PENDIENTE'||x.empleado!==u.empleado||x.sucursal!==u.sucursal)continue;
-              if(soloOperacion&&x.operacion!==soloOperacion)continue;
+            while(true){
+              if(c267Identidad().empleado!==u.empleado||c267Identidad().sucursal!==u.sucursal)break;
+              const x=c267Pendientes.find(v=>v.estado==='PENDIENTE'&&v.empleado===u.empleado&&v.sucursal===u.sucursal&&!procesados.has(v.operacion)&&(!soloOperacion||v.operacion===soloOperacion));
+              if(!x)break;procesados.add(x.operacion);
               let datos;
               try{
-                x.enviando=true;
+                x.enviando=true;c142ActualizarFila(x);
                 datos=await c267EnviarRegistro(x);
               }catch(errorRed){
                 // No conocemos si Apps Script terminó el guardado: NO eliminamos
@@ -8968,16 +9099,19 @@ async function verificarPassword() {
                 x.mensaje=String(errorRed?.message||'Sin respuesta del servidor. Se reintentará.').slice(0,240);
                 x.ultimoIntento=Date.now();
                 try{await c267DBAccion('entregas','readwrite','put',x);}catch(e){console.warn('Estado de sincronización:',e);}
-                if(c227Vista==='clientes'&&c227DatosUI)c227Render();
+                c142ActualizarFila(x);
                 break;
               }
               x.enviando=false;
               const esperado=x.payload.accion==='c268ConfirmarTicket'?'1.7.66':'1.7.29';
               if(datos.status==='OK'&&datos.version===esperado){
-                await c267DBAccion('entregas','readwrite','delete',x.operacion);
-                c267Pendientes=c267Pendientes.filter(y=>y.operacion!==x.operacion);
-                c241UltimoTicketConfirmado=String(x.ticket);
-                actualizo=true;
+                const confirmado={...x,estado:'CONFIRMADO',mensaje:'',confirmadoEn:new Date().toISOString()};
+                // Persistir acuse ANTES de liberar la pantalla; una copia antigua
+                // del Kardex no puede volver a habilitar un cobro al reiniciar.
+                await c267DBAccion('entregas','readwrite','put',confirmado);
+                c267Pendientes=c267Pendientes.map(y=>y.operacion===x.operacion?confirmado:y);
+                if(c142MismaVista()&&String(x.idRuta)===String(c244RutaClientes))c241UltimoTicketConfirmado=String(x.ticket);
+                c142ActualizarFila(confirmado);actualizo=true;
               }else{
                 x.intentos=(Number(x.intentos)||0)+1;
                 x.mensaje=String(datos?.mensaje||'El servidor devolvió una respuesta no confirmada. Verifica la implementación de Código.gs.').slice(0,240);
@@ -8988,13 +9122,13 @@ async function verificarPassword() {
                 await c267DBAccion('entregas','readwrite','put',x);
                 // Un rechazo no cambió entregas ni dinero; evitar recargar
                 // todo el Kardex solo para pintar el mensaje de error.
-                if(c227Vista==='clientes'&&c227DatosUI)c227Render();
+                c142ActualizarFila(x);
                 if(x.estado==='PENDIENTE')break;
               }
             }
           }catch(e){console.warn('Sincronización pendiente:',e.message);}
-          finally{c267Sincronizando=false;}
-          if(actualizo&&c227Vista==='clientes'&&document.getElementById('c227ListaClientes'))c227Cargar();
+          finally{c267Sincronizando=false;c142PintarResumen();}
+          if(actualizo)c142ProgramarRefresco();
         }
         async function c267SincronizarManual(operacion){
           const x=c267Pendientes.find(t=>t.operacion===operacion);
@@ -9004,15 +9138,67 @@ async function verificarPassword() {
           if(c267Sincronizando)return alert('Ya se está enviando una sincronización. Revisa el estado dentro de unos momentos.');
           await c267Sincronizar(operacion);
           const pendiente=c267Pendientes.find(t=>t.operacion===operacion);
-          if(pendiente){
+          if(pendiente&&pendiente.estado!=='CONFIRMADO'){
             alert('Todavía no hay confirmación del servidor. El ticket sigue guardado y NO debes repetir la venta. '+String(pendiente.mensaje||''));
           }else alert('Ticket sincronizado y confirmado por el servidor.');
         }
         window.addEventListener('online',()=>{c267PrepararOffline().then(()=>c267Sincronizar()).catch(console.warn);});
         window.addEventListener('focus',()=>{if(navigator.onLine)c267PrepararOffline().then(()=>c267Sincronizar()).catch(console.warn);});
         // Reintento mientras la aplicación está abierta; no promete funcionar cerrada.
-        setInterval(()=>{if(navigator.onLine&&c267Pendientes.some(x=>x.estado==='PENDIENTE'))c267Sincronizar();},20000);
-        async function c227Cargar(){
+        setInterval(()=>{if(navigator.onLine&&c267Pendientes.some(x=>x.estado==='PENDIENTE'))c267Sincronizar();if(c142RefrescoPendiente)c142ProgramarRefresco();c142PintarResumen();},20000);
+        window.addEventListener('offline',c142PintarResumen);
+        window.addEventListener('online',()=>{c142PintarResumen();if(c142Despacho())c142ProgramarRefresco();});
+        async function c227Cargar(fondo=false){
+          if(!c142Despacho()){c142ClaveDatos='';return c142CargarOriginal();}
+          const cont=document.getElementById('c227ListaClientes');if(!cont)return;
+          if(c142MismaVista()&&c142Ocupado()){c142RefrescoPendiente=true;return;}
+          const ver=++c227Peticion,u=c267Identidad(),ruta=String(c244RutaClientes||''),clave=c267CacheId(ruta);
+          const vigente=()=>ver===c227Peticion&&c227Vista==='clientes'&&c142Despacho()&&u.empleado===c267Identidad().empleado&&u.sucursal===c267Identidad().sucursal;
+          c142Cargando=true;c142RefrescoPendiente=false;c142Aviso='';
+          let visible=c142ClaveDatos===clave&&!!c227DatosUI;
+          if(!visible){c227DatosUI=null;c142ClaveDatos='';c142Bloqueo='';c142FechaCache=0;cont.innerHTML='<p class="c226-info">Abriendo Kardex…</p>';}
+          try{
+            await c267PrepararOffline();if(!vigente())return;
+            if(!visible&&ruta){
+              try{const cache=await c267DBAccion('rutas','readonly','get',clave);
+                if(!vigente())return;
+                if(cache?.entregas&&String(cache.idRuta)===ruta){
+                  c244RutasClientes=cache.rutas||[];c142FechaCache=cache.fecha||0;c142Bloqueo=cache.c142Verificada?'':'Actualiza este Kardex una vez con conexión antes de confirmar tickets en la nueva versión.';c267UsandoCacheOffline=true;c227DatosUI=cache.entregas;c142ClaveDatos=clave;
+                  c142ProyectarConfirmados();c277PintarSelectorClientes();c227Render();visible=true;
+                }
+              }catch(e){console.warn('Copia local:',e);}
+            }
+            if(!vigente())return;
+            if(navigator.onLine===false)throw Error('Sin conexión.');
+            c142PintarResumen();
+            const inicioConsulta=Date.now();c142UltimaConsulta=inicioConsulta;const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),15000);let res,d;
+            try{res=await fetch(URL_API,{method:'POST',body:new URLSearchParams({accion:'c247InicioClientes',idRuta:ruta,...u}),cache:'no-store',signal:ctrl.signal});d=await res.json();}finally{clearTimeout(tm);}
+            if(!vigente())return;
+            if(!res.ok||d.status!=='OK'||d.version!=='1.7.60'){if((res.status>=400&&res.status<500)||res.ok)c142Bloqueo='El servidor no confirmó el acceso a este Kardex. Actualiza antes de cobrar.';throw Error(d.mensaje||'No se pudo actualizar el Kardex.');}
+            // Una respuesta tardía jamás reconstruye la ficha de otro cliente.
+            if(visible&&c142Ocupado()){c142RefrescoPendiente=true;return;}
+            const nueva=String(d.idRuta||'');
+            if(nueva&&(!d.entregas||d.entregas.status!=='OK'||d.entregas.version!=='1.7.29')){c142Bloqueo='El servidor no confirmó los productos del Kardex. Actualiza antes de cobrar.';throw Error('No se pudieron consultar los productos de estos clientes.');}
+            c244RutasClientes=Array.isArray(d.rutas)?d.rutas:[];c244RutaClientes=nueva;
+            if(nueva)sessionStorage.setItem('c244RutaClientes',nueva);else sessionStorage.removeItem('c244RutaClientes');
+            c277PintarSelectorClientes();
+            if(!nueva){c227DatosUI=null;c142ClaveDatos='';cont.innerHTML='<p class="c226-info">No hay tickets importados para revisar.</p>';return;}
+            const nuevaClave=c267CacheId(nueva),fecha=inicioConsulta;
+            // Determinar qué acuses están reflejados en la consulta REAL antes de proyectar.
+            const conciliados=c267Pendientes.filter(x=>x.estado==='CONFIRMADO'&&String(x.idRuta)===nueva&&x.empleado===u.empleado&&x.sucursal===u.sucursal&&c142Confirmado(d.entregas,x));
+            const copia={id:nuevaClave,rutas:c244RutasClientes,idRuta:nueva,entregas:JSON.parse(JSON.stringify(d.entregas)),fecha,c142Verificada:true};
+            c227DatosUI=d.entregas;c142ClaveDatos=nuevaClave;c142FechaCache=fecha;c267UsandoCacheOffline=false;c142Bloqueo='';
+            c142ProyectarConfirmados();c227Render();
+            // No eliminar acuses hasta que la copia conciliada quede duradera.
+            try{await c267DBAccion('rutas','readwrite','put',copia);
+              for(const x of conciliados){if(Date.now()-Date.parse(x.confirmadoEn||'')<7*86400000||!Number.isFinite(Date.parse(x.confirmadoEn||'')))continue;await c267DBAccion('entregas','readwrite','delete',x.operacion);c267Pendientes=c267Pendientes.filter(y=>y.operacion!==x.operacion);}
+            }catch(e){console.warn('Copia/acuse conservado:',e);}
+          }catch(e){if(!vigente())return;
+            if(visible&&c142MismaVista()){c267UsandoCacheOffline=true;c142Aviso='No se pudo actualizar. Puedes continuar con la copia guardada.';c142PintarResumen();}
+            else cont.innerHTML='<p style="color:#b42318">'+escaparHtmlPedido(e.message)+'</p><button type="button" onclick="c227Cargar()">Reintentar</button>';
+          }finally{if(ver===c227Peticion){c142Cargando=false;c142PintarResumen();}}
+        }
+        async function c142CargarOriginal(){
           const cont=document.getElementById('c227ListaClientes'),ver=++c227Peticion;if(!cont)return;
           let respuestaServidor=false;
           cont.innerHTML='<p class="c226-info">Consultando clientes del Kardex…</p>';
@@ -9213,6 +9399,8 @@ async function verificarPassword() {
         }
         async function c233GuardarSoloPago(ticket){
           if(c233Guardando||!c227DatosUI||!c244RutaClientes)return;
+          if(c267PendienteTicket(c244RutaClientes,ticket))return alert('Este ticket ya tiene una operación guardada. Revisa su sincronización.');
+          if(c142Despacho()&&(c142Bloqueo||!c142MismaVista()||c267UsandoCacheOffline||navigator.onLine===false))return alert('Para registrar un cobro de una entrega anterior, actualiza el Kardex con conexión.');
           const lineas=c227DatosUI.lineas.filter(x=>x.ticket===ticket),cab=c233Cliente(ticket);
           if(!lineas.length||lineas.some(x=>x.entregado==='')||!cab||cab.pagoEstado!=='SIN_REGISTRAR')return alert('Actualiza el ticket antes de registrar el cobro.');
           const entregadas=lineas.reduce((n,x)=>n+Number(x.entregado),0),faltan=lineas.reduce((n,x)=>n+x.cantidad-Number(x.entregado),0);
@@ -9229,8 +9417,8 @@ async function verificarPassword() {
           return 'parciales';
         }
         function c240CambiarFiltro(estado){
-          if(!['todos','pendientes','parciales','completos'].includes(estado))return;
-          c240FiltroEstado=estado;c240ClienteActivo=null;c227Render();
+          if(!['todos','pendientes','parciales','completos','guardados'].includes(estado))return;
+          c240FiltroEstado=estado;if(estado==='guardados')c227Buscador='';c240ClienteActivo=null;c227Render();
         }
         function c240AbrirCliente(ticket){
           const lineas=(c227DatosUI?.lineas||[]).filter(x=>x.ticket===ticket);
@@ -9238,7 +9426,7 @@ async function verificarPassword() {
           c240PosicionLista=window.scrollY||0;
           c267CapturarGPS(ticket); // Comienza al abrir la ficha; nunca bloquea el ticket.
           c240ClienteActivo=ticket;
-          if(c240EstadoTicket(lineas)==='pendientes')c229Abrir(ticket);
+          if(c240EstadoTicket(lineas)==='pendientes'&&!c267PendienteTicket(c244RutaClientes,ticket))c229Abrir(ticket);
           else c227Render();
           // El menú, selector y filtros quedan arriba, fuera de la vista.
           c240EnfocarFicha(ticket);
@@ -9248,6 +9436,7 @@ async function verificarPassword() {
           if(ticket){delete c229Editor[ticket];delete c236ProductoAbierto[ticket];delete c233Pagos[ticket];delete c233PagoSolo[ticket];Object.keys(c239OpcionesAbiertas).filter(k=>k.startsWith(ticket+':')).forEach(k=>delete c239OpcionesAbiertas[k]);}
           c227Render();
           if(ticket)requestAnimationFrame(()=>window.scrollTo({top:c240PosicionLista,behavior:'auto'}));
+          if(c142RefrescoPendiente)c142ProgramarRefresco();
         }
         // v1.7.48 · Ticket 58 mm: cada faltante aparece debajo del producto,
         // con su resta; conserva las cantidades y el cobro ya confirmados.
@@ -9371,14 +9560,15 @@ async function verificarPassword() {
           const finanzas=c227EsAdminLogistica(),grupos=new Map(),orden=[];
           d.lineas.forEach((l,i)=>{if(!grupos.has(l.ticket)){grupos.set(l.ticket,{cab:c233Cliente(l.ticket)||{cliente:l.cliente,ticket:l.ticket},indices:[]});orden.push(l.ticket);}grupos.get(l.ticket).indices.push(i);});
           let completos=0,parciales=0,pendientes=0;
-          for(const t of orden){const v=grupos.get(t).indices.map(i=>d.lineas[i]),estado=c240EstadoTicket(v);if(estado==='pendientes')pendientes++;else if(estado==='completos')completos++;else parciales++;}
+          for(const t of orden){const v=grupos.get(t).indices.map(i=>d.lineas[i]),estado=c142Despacho()?c142Estado(v):c240EstadoTicket(v);if(estado==='pendientes')pendientes++;else if(estado==='completos')completos++;else if(estado==='parciales')parciales++;}
           let html='';
           if(c240ClienteActivo){
             html+='<button type="button" class="c240-regresar" onclick="c240VolverClientes()">← Clientes</button>';
           }else{
+            if(c142Despacho())html+='<div id="c142Resumen" class="c142-sync" aria-live="polite"></div>';
             const filtros=[['pendientes','Pendientes',pendientes],['parciales','Parciales',parciales],['completos','Completos',completos],['todos','Todos',orden.length]];
-            html+='<div class="c240-filtros" role="group" aria-label="Filtrar tickets">'+filtros.map(([estado,nombre,cantidad])=>'<button type="button" aria-pressed="'+(c240FiltroEstado===estado)+'" onclick="c240CambiarFiltro(\''+estado+'\')"><b>'+cantidad+'</b>'+nombre+'</button>').join('')+'</div>';
-            html+='<input type="search" id="c227Buscar" placeholder="🔎 Buscar cliente o ticket" value="'+escaparHtmlPedido(c227Buscador)+'" oninput="c227Filtrar(this.value)" style="margin:8px 0 12px">';
+            html+='<div class="c240-filtros" role="group" aria-label="Filtrar tickets">'+filtros.map(([estado,nombre,cantidad])=>'<button type="button" data-filtro="'+estado+'" aria-pressed="'+(c240FiltroEstado===estado)+'" onclick="c240CambiarFiltro(\''+estado+'\')"><b>'+cantidad+'</b>'+nombre+'</button>').join('')+'</div>';
+            html+='<input type="search" id="c227Buscar" placeholder="🔎 Buscar cliente o ticket" value="'+escaparHtmlPedido(c227Buscador)+'" oninput="c227Filtrar(this.value)" onblur="if(c142RefrescoPendiente)c142ProgramarRefresco()" style="margin:8px 0 12px">';
             if(c241UltimoTicketConfirmado&&d.lineas.some(x=>x.ticket===c241UltimoTicketConfirmado)){
               const imprimir=escaparHtmlPedido(JSON.stringify(c241UltimoTicketConfirmado));
               html+='<div class="c241-ultimo"><span>✓ Ticket #'+escaparHtmlPedido(c241UltimoTicketConfirmado)+' guardado</span><button type="button" class="c241-imprimir" onclick="c241Imprimir('+imprimir+')">🧾 Imprimir</button><button type="button" aria-label="Cerrar aviso" class="c241-cerrar" onclick="c241UltimoTicketConfirmado=null;c227Render()">×</button></div>';
@@ -9391,12 +9581,11 @@ async function verificarPassword() {
             if(c240ClienteActivo===t&&!confirmado&&!c229Editor[t])c229Editor[t]={modo:'faltantes',excepciones:Object.create(null)};
             const editor=c229Editor[t],editando=editor?.modo==='faltantes',confirmandoCompleto=editor?.modo==='completo',excepciones=editor?.excepciones||{};
             if(!c240ClienteActivo){
-              const estadoLocal=pendienteLocal?(pendienteLocal.estado==='ERROR'?'⚠️ Requiere revisión':pendienteLocal.enviando?'⏳ Enviando al servidor…':navigator.onLine?'⏳ Pendiente de confirmar en servidor':'📴 Guardado sin conexión'):'';
-              const botonSync=pendienteLocal&&pendienteLocal.estado==='PENDIENTE'?'<button type="button" style="margin:0 12px 12px;padding:9px 14px;border:1px solid #b4cce7;border-radius:12px;color:#17558c;background:#eef6ff;font-weight:800;width:auto" onclick="c267SincronizarManual(\''+escaparHtmlPedido(pendienteLocal.operacion)+'\')">↻ Sincronizar ahora</button>':'';
-              html+='<div class="c240-cliente-item" data-estado="'+c240EstadoTicket(lineas)+'" data-busca="'+escaparHtmlPedido((cab.cliente+' '+t+' '+lineas.map(x=>x.producto).join(' ')).toUpperCase())+'"><button type="button" onclick="c240AbrirCliente(\''+t+'\')"><strong>'+escaparHtmlPedido(cab.cliente||'Cliente sin identificar')+'</strong><b>'+c234Moneda(c233ImporteAkasia(t))+'</b><span class="c240-chevron" aria-hidden="true">›</span></button>'+(pendienteLocal?'<small style="color:'+(pendienteLocal.estado==='ERROR'?'#b42318':'#9c631d')+';padding:0 14px 9px;display:block;font-weight:800">'+estadoLocal+'</small>':'')+botonSync+'</div>';
+              html+='<div class="c240-cliente-item" data-ticket="'+escaparHtmlPedido(t)+'" data-estado="'+(c142Despacho()?c142Estado(lineas):c240EstadoTicket(lineas))+'" data-busca="'+escaparHtmlPedido((cab.cliente+' '+t+' '+lineas.map(x=>x.producto).join(' ')).toUpperCase())+'"><button type="button" onclick="c240AbrirCliente(\''+t+'\')"><strong>'+escaparHtmlPedido(cab.cliente||'Cliente sin identificar')+'</strong><b>'+c234Moneda(c233ImporteAkasia(t))+'</b><span class="c240-chevron" aria-hidden="true">›</span></button><div class="c142-local">'+c142LocalHTML(pendienteLocal)+'</div></div>';
               continue;
             }
             if(c240ClienteActivo!==t)continue;
+            if(pendienteLocal?.estado==='CONFIRMADO'){html+='<section class="k225-ticket"><strong>'+escaparHtmlPedido(cab.cliente||'Cliente')+' · Ticket #'+escaparHtmlPedido(t)+'</strong><p class="c226-info">Confirmado por el servidor. Hay diferencias con esta copia del Kardex; vuelve a Clientes y actualiza antes de cualquier corrección.</p></section>';continue;}
             if(pendienteLocal){
               html+='<section class="k225-ticket"><strong>'+escaparHtmlPedido(cab.cliente||'Cliente')+' · Ticket #'+escaparHtmlPedido(t)+'</strong><p class="c226-info" style="color:'+(pendienteLocal.estado==='ERROR'?'#b42318':'#9c631d')+'">'+(pendienteLocal.estado==='ERROR'?'⚠️ El servidor requiere revisar este ticket: '+escaparHtmlPedido(pendienteLocal.mensaje||'Contacta a Administración.'):(navigator.onLine?'⏳ Guardado en el teléfono. Esperando confirmación del servidor.':'📴 Guardado en el teléfono. Se sincronizará cuando regrese internet.'))+'</p><p class="c226-info">'+(pendienteLocal.pago?(pendienteLocal.pago.tipo==='MIXTO'?'💵 Efectivo '+c226Dinero(pendienteLocal.pago.efectivo)+' + 🧾 Crédito '+c226Dinero(pendienteLocal.pago.credito):(pendienteLocal.pago.tipo==='EFECTIVO'?'💵 Efectivo':'🧾 Crédito')+' · '+c226Dinero(pendienteLocal.pago.monto))+' · Pendiente de confirmar en servidor':'Registro anterior: pago pendiente de revisar en línea')+'</p>'+(pendienteLocal.mensaje?'<p class="c226-info" style="font-size:12px">'+escaparHtmlPedido(pendienteLocal.mensaje)+'</p>':'')+(pendienteLocal.estado==='PENDIENTE'?'<button type="button" style="padding:10px 14px;border-radius:12px;background:#e5f1ff;color:#17558c" onclick="c267SincronizarManual(\''+escaparHtmlPedido(pendienteLocal.operacion)+'\')">↻ Sincronizar ahora</button>':'')+'</section>';
               continue;
@@ -9426,7 +9615,7 @@ async function verificarPassword() {
               if(finanzas)html+='<button type="button" onclick="c229Abrir(\''+t+'\')" style="background:#edf5ff;color:#175a91">✎ Corregir entrega (Admin)</button>';
             }else if(confirmandoCompleto){
               html+=c233OpcionesPago(t,false,false);
-              html+='<div class="c239-final"><button type="button" class="c229-continuar" onclick="c227Guardar(\''+t+'\',true)">✓ Confirmar ticket</button><button type="button" class="c239-cancelar" onclick="c229Cerrar(\''+t+'\')">Cancelar</button></div>';
+              html+='<div class="c239-final"><button type="button" class="c229-continuar" onclick="c227Guardar(\''+t+'\',true)">✓ Confirmar y continuar</button><button type="button" class="c239-cancelar" onclick="c229Cerrar(\''+t+'\')">Cancelar</button></div>';
             }else{
               for(const i of g.indices){
                 const x=d.lineas[i],a=x.advertencia,seleccionado=Object.prototype.hasOwnProperty.call(excepciones,i),q=seleccionado?excepciones[i]:x.cantidad;
@@ -9454,19 +9643,19 @@ async function verificarPassword() {
                 const unidadesEntregadas=g.indices.reduce((sum,i)=>sum+(Object.prototype.hasOwnProperty.call(excepciones,i)?Number(excepciones[i]):c227DatosUI.lineas[i].cantidad),0);
                 html+=c233OpcionesPago(t,total>0,unidadesEntregadas===0);
               }
-              html+='<div class="c239-final"><button type="button" class="c229-continuar" onclick="c227Guardar(\''+t+'\',false)">'+(confirmado?'Guardar corrección':'✓ Confirmar ticket')+'</button><button type="button" class="c239-cancelar" onclick="c229Cerrar(\''+t+'\')">Cancelar</button></div>';
+              html+='<div class="c239-final"><button type="button" class="c229-continuar" onclick="c227Guardar(\''+t+'\',false)">'+(confirmado?'Guardar corrección':'✓ Confirmar y continuar')+'</button><button type="button" class="c239-cancelar" onclick="c229Cerrar(\''+t+'\')">Cancelar</button></div>';
             }
             html+='</section>';
           }
           if(!c240ClienteActivo)html+='<div id="c240Vacio" class="c240-vacio" style="display:none">No hay tickets en esta selección.</div>';
-          box.innerHTML=html;c227Filtrar(c227Buscador);
+          box.innerHTML=html;c227Filtrar(c227Buscador);c142PintarResumen();
         }
         function c227Filtrar(valor){
           c227Buscador=String(valor||'');const busca=k222Clave(c227Buscador);
           let visibles=0;
           document.querySelectorAll('#c227ListaClientes .c240-cliente-item').forEach(card=>{
             const coincide=k222Clave(card.dataset.busca).includes(busca);
-            const estado=!busca&&(c240FiltroEstado!=='todos')?card.dataset.estado===c240FiltroEstado:true;
+            const estado=(c240FiltroEstado==='guardados'||(!busca&&c240FiltroEstado!=='todos'))?card.dataset.estado===c240FiltroEstado:true;
             card.style.display=coincide&&estado?'':'none';if(coincide&&estado)visibles++;
           });
           const vacio=document.getElementById('c240Vacio');if(vacio)vacio.style.display=visibles?'none':'block';
@@ -9512,6 +9701,7 @@ async function verificarPassword() {
         async function c227Guardar(ticket,todoCompleto){
           if(c233Guardando)return;
           if(!c227DatosUI||!c244RutaClientes)return alert('Selecciona la ruta de este cliente.');
+          if(c142Despacho()&&(!c142MismaVista()||c142Bloqueo))return alert(c142Bloqueo||'Actualiza el Kardex de tu sesión antes de confirmar.');
           if(c267PendienteTicket(c244RutaClientes,ticket))return alert('Este ticket tiene un registro pendiente en el teléfono. No lo confirmes nuevamente.');
           const card=document.querySelector('#c227ListaClientes .k225-ticket[data-ticket="'+ticket+'"]');if(!card)return;
           const editor=c229Editor[ticket],excepciones=editor?.excepciones||{},indices=[];
@@ -9523,6 +9713,7 @@ async function verificarPassword() {
           if(productos.some((p,j)=>!Number.isInteger(p.entregado)||p.entregado<0||p.entregado>c227DatosUI.lineas[indices[j]].cantidad))return alert('Una de las cantidades no es válida. Revísala antes de confirmar.');
           const total=productos.reduce((n,x)=>n+x.entregado,0),faltan=indices.reduce((n,i,j)=>n+c227DatosUI.lineas[i].cantidad-productos[j].entregado,0);
           const sinConexion=navigator.onLine===false||c267UsandoCacheOffline;
+          if(confirmadoAntes&&!c227EsAdminLogistica())return alert('Este ticket ya está confirmado. No repitas el cobro.');
           if(confirmadoAntes&&sinConexion)return alert('Una corrección de un ticket ya confirmado necesita conexión al servidor.');
           // Los mismos botones de efectivo/crédito sirven con y sin señal.
           // El pago se valida ANTES de guardar localmente, nunca se adivina.
@@ -9531,7 +9722,8 @@ async function verificarPassword() {
           const riesgo=faltan===0&&indices.some(i=>c227DatosUI.lineas[i].advertencia?.tipo==='POSIBLE_FALTANTE');
           const infoPago=pago?(pago.tipo==='MIXTO'?'\n💵 Efectivo recibido: '+c226Dinero(pago.efectivo)+'\n📝 Saldo a credito: '+c226Dinero(pago.credito):pago.tipo==='EFECTIVO'?'\n💵 Recibió efectivo: '+c226Dinero(pago.monto):pago.tipo==='CREDITO'?'\n📝 Quedó a crédito: '+c226Dinero(pago.monto):'\n🔴 Sin cobro: no se entregó mercancía.')+(pago.descuento>0?'\n🏷️ Descuento por faltantes: '+c226Dinero(pago.descuento):''):'\nCorrección administrativa (sin cambiar cobros).';
           const pregunta='Ticket #'+ticket+': ¿confirmas que el cliente recibió '+total+' unidades?'+(faltan?'\n'+faltan+' unidad(es) quedarán registradas como faltantes.':'\nTodos los productos quedaron completos.')+infoPago+(sinConexion?'\n📴 SIN SEÑAL: entrega y pago se guardarán en este teléfono hasta sincronizar.':'')+'\n📍 Ubicación: '+(c267GpsActual(ticket)?'disponible':'no disponible')+(riesgo?'\n⚠️ Comprueba físicamente los productos señalados como posibles faltantes.':'');
-          if(!confirm(pregunta))return;
+          const rapido=c142Despacho()&&!confirmadoAntes&&!riesgo&&faltan===0&&['EFECTIVO','CREDITO'].includes(pago?.tipo);
+          if(!rapido&&!confirm(pregunta))return;
           const btn=card.querySelector('.c229-continuar')||card.querySelector('.c229-acciones button:first-child');if(btn)btn.disabled=true;
           const idRuta=c244RutaClientes;c233Guardando=true;
           try{
@@ -9558,15 +9750,16 @@ async function verificarPassword() {
             // la respuesta, el reintento usa exactamente las mismas operaciones.
             await c267GuardarPendiente(p,pago);
             delete c229Editor[ticket];delete c233Pagos[ticket];delete c233PagoSolo[ticket];
-            c240ClienteActivo=null;c227Render();
-            if(sinConexion){alert('📴 Ticket guardado en este teléfono con su forma de pago. Pendiente de sincronizar.\nNo borres los datos del navegador ni liquides la ruta antes de sincronizar.');return;}
+            c240ClienteActivo=null;c142Aviso='Ticket #'+ticket+' guardado. No borres los datos ni liquides hasta sincronizar.';c227Render();
+            requestAnimationFrame(()=>window.scrollTo({top:c240PosicionLista,behavior:'auto'}));
+            if(navigator.onLine===false)return;
             // El repartidor puede seguir con el siguiente cliente. Solo la
             // respuesta del servidor cambia el estado a sincronizado.
             c267Sincronizar().catch(error=>console.warn('Ticket conservado para reintento:',error));
           }catch(e){
             alert('No se pudo guardar el ticket: '+e.message+'\nSi quedó pendiente en el dispositivo, no repitas la confirmación.');
             if(btn)btn.disabled=false;
-          }finally{c233Guardando=false;}
+          }finally{c233Guardando=false;if(c142RefrescoPendiente)c142ProgramarRefresco();}
         }
         async function c229CargarFaltantes(tipo){
           const admin=tipo==='admin',box=document.getElementById(admin?'c229ListaFaltantesAdmin':'c229ListaFaltantesBodega');
@@ -12162,8 +12355,7 @@ async function c58DescargarExcel(){
  const b=document.getElementById('c58DescargarBtn');b.disabled=true;
  try{
   const d=await c58Post('c58ExcelMatriz',{productos:JSON.stringify(elegidos)});
-  const h=XLSX.utils.aoa_to_sheet([d.cabeceras,...d.filas]),w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,h,'Productos');
-  XLSX.writeFile(w,'PRUEBA_Akasia_Matriz_Cuadre_'+new Date().toISOString().slice(0,10)+'.xlsx',{bookType:'xlsx'});
+  await c57EscribirXlsx(d,'PRUEBA_Akasia_Matriz_Cuadre_'+new Date().toISOString().slice(0,10)+'.xlsx','MATRIZ');
   localStorage.setItem(c58UltimoKey,JSON.stringify({periodo:c54PeriodoActual,revisionExcel:c54SnapshotActual?.id,items:d.resumen.map(x=>({producto:x.producto,existencia:x.existencia}))}));
   document.getElementById('c58ConfirmarAkasiaBtn').disabled=false;
   const conNegativos=d.resumen.filter(x=>x.ventasNegativas>0),restadas=conNegativos.reduce((n,x)=>n+x.ventasNegativas,0);
@@ -13715,10 +13907,62 @@ function c57MarcarVisibles(tipo){
  c57Render(tipo);
 }
 function c57Limpiar(tipo){(tipo==='M'?c57SelMatriz:c57SelMini).clear();c57Render(tipo);}
-function c57EscribirXlsx(d,nombre){
- if(typeof XLSX==='undefined')throw Error('No está disponible la biblioteca para generar Excel. Recarga la aplicación.');
- if(!Array.isArray(d.cabeceras)||d.cabeceras.length!==57||!Array.isArray(d.filas)||d.filas.some(r=>!Array.isArray(r)||r.length!==57))throw Error('El archivo no tiene las 57 columnas esperadas de Akasia.');
- const hoja=XLSX.utils.aoa_to_sheet([d.cabeceras,...d.filas]);
+// v1.7.140: la plantilla de descarga se obtiene del Excel vigente, no del catálogo almacenado.
+function p140Norm(v){return String(v??'').trim().toUpperCase();}
+function p140Clave(v){return String(v??'').trim();}
+function p140Indice(hoja){
+ const rango=XLSX.utils.decode_range(hoja['!ref']||'A1:A1');
+ const celda=(r,c)=>hoja[XLSX.utils.encode_cell({r,c})];
+ if(rango.s.r!==0||rango.s.c!==0||rango.e.c!==56||!c48Cabeceras.every((x,i)=>String(celda(0,i)?.v??'').trim()===x))throw Error('Carga el Excel ORIGINAL de Akasia con sus 57 columnas, en el mismo orden.');
+ if(rango.e.r<1||rango.e.r>15000)throw Error('El Excel debe contener de 1 a 15,000 filas de productos.');
+ const suc=new Map(),global=new Map();
+ function add(m,k,r){if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(r);}
+ for(let r=1;r<=rango.e.r;r++){add(suc,p140Norm(celda(r,55)?.v),r);add(global,p140Norm(celda(r,56)?.v),r);}
+ return {hoja,celda,suc,global};
+}
+function p140Combinar(d,actual){
+ if(!Array.isArray(d.cabeceras)||d.cabeceras.length!==57||!c48Cabeceras.every((x,i)=>x===d.cabeceras[i])||!Array.isArray(d.filas)||!d.filas.length)throw Error('Plantilla de conteos inválida.');
+ const usadas=new Set(),salida=[];
+ for(const fila of d.filas){
+  if(!Array.isArray(fila)||fila.length!==57||typeof fila[3]!=='number'||!Number.isFinite(fila[3]))throw Error('Cantidad de conteo inválida.');
+  const u=p140Norm(fila[55]),v=p140Norm(fila[56]),a=actual.suc.get(u)||[],b=actual.global.get(v)||[];
+  if(!u||!v||usadas.has(u)||a.length!==1||b.length!==1||a[0]!==b[0])throw Error(fila[1]+': no tiene una ficha única con ambos UUID en el Excel vigente. Verifica la sucursal, identidad o lotes. No se descargó nada.');
+  const r=a[0],barcode=actual.celda(r,0),codigo=p140Clave(barcode?.w??barcode?.v);
+  if(p140Clave(fila[0])!==codigo&&p140Clave(fila[0])!==p140Clave(barcode?.v))throw Error(fila[1]+': cambió el código de barras. Actualiza el catálogo y verifica su identidad.');
+  if(!p140Clave(actual.celda(r,1)?.v))throw Error(fila[1]+': ficha sin nombre en el Excel vigente.');
+  usadas.add(u);
+  const cells=Array.from({length:57},(_,c)=>{const x=actual.celda(r,c);if(c===3)return {t:'n',v:fila[3],...(x?.z?{z:x.z}:{})};if(!x||x.t==='z')return null;if(x.f||x.F||x.t==='e')throw Error(fila[1]+': el Excel contiene una fórmula o error. Exporta los datos originales desde Akasia.');return {t:x.t,v:x.v,...(x.z?{z:x.z}:{})};});
+  salida.push(cells);
+ }
+ return salida;
+}
+let p140DialogoActivo=false;
+function p140Solicitar(sucursal){
+ if(p140DialogoActivo)return Promise.reject(Error('Ya hay una selección de Excel abierta.'));
+ if(typeof XLSX==='undefined')return Promise.reject(Error('Recarga la aplicación para habilitar Excel.'));
+ if(!['MATRIZ','MINI'].includes(sucursal))return Promise.reject(Error('Destino de exportación no identificado.'));
+ p140DialogoActivo=true;
+ return new Promise((resolve,reject)=>{
+  const dialog=document.createElement('dialog');dialog.className='p140-dialog';dialog.setAttribute('aria-label','Protección de precios');
+  const destino=sucursal==='MINI'?'Mini Súper':'Matriz · Tienda y Bodega';
+  dialog.innerHTML='<h3>Proteger precios de Akasia</h3><p class="p140-destino"></p><p>Exporta ahora el catálogo original de esta sucursal desde Akasia. Se conservarán sus datos y solo se cambiará la existencia.</p><label class="p140-upload">Excel actualizado de Akasia<input type="file" accept=".xlsx,.xls" aria-label="Excel actualizado de Akasia"></label><label class="p140-check"><input type="checkbox">Confirmo que es el Excel recién exportado de la sucursal indicada.</label><div class="p140-estado" role="status"></div><button type="button" class="p140-ok" disabled>Continuar con Excel actualizado</button><button type="button" class="p140-cancel">Cancelar</button>';
+  dialog.querySelector('.p140-destino').textContent=destino;
+  const input=dialog.querySelector('input[type=file]'),check=dialog.querySelector('input[type=checkbox]'),ok=dialog.querySelector('.p140-ok'),cancel=dialog.querySelector('.p140-cancel'),estado=dialog.querySelector('.p140-estado');
+  let cerrado=false,leyendo=false;
+  const finish=(err,value)=>{if(cerrado)return;cerrado=true;p140DialogoActivo=false;dialog.remove();if(err)reject(err);else resolve(value);};
+  const update=()=>{ok.disabled=leyendo||!input.files?.length||!check.checked;};
+  input.onchange=()=>{check.checked=false;estado.textContent='';update();};check.onchange=update;
+  cancel.onclick=()=>finish(Error('Descarga cancelada. No se modificó el conteo.'));
+  dialog.addEventListener('cancel',e=>{e.preventDefault();cancel.onclick();});
+  ok.onclick=async()=>{if(leyendo||!input.files?.length||!check.checked)return;leyendo=true;update();input.disabled=check.disabled=true;estado.textContent='Validando archivo…';try{const f=input.files[0];if(f.size>25*1024*1024)throw Error('El archivo supera 25 MB.');const w=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false,cellNF:true});const hoja=w.Sheets[w.SheetNames[0]];if(!hoja)throw Error('No se encontró la hoja de productos.');finish(null,p140Indice(hoja));}catch(e){estado.textContent=e.message||String(e);leyendo=false;input.disabled=check.disabled=false;update();}};
+  document.body.append(dialog);try{dialog.showModal();}catch(e){finish(Error('No se pudo abrir la selección de Excel. Actualiza el navegador.'));}
+ });
+}
+async function c57EscribirXlsx(d,nombre,sucursal,actual){
+ const vigente=actual||await p140Solicitar(sucursal||d.sucursal),rows=p140Combinar(d,vigente);
+ const hoja=XLSX.utils.aoa_to_sheet([d.cabeceras]);
+ rows.forEach((cells,i)=>cells.forEach((cell,c)=>{if(cell)hoja[XLSX.utils.encode_cell({r:i+1,c})]=cell;}));
+ hoja['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:56}});
  const libro=XLSX.utils.book_new();XLSX.utils.book_append_sheet(libro,hoja,'Productos');
  XLSX.writeFile(libro,nombre,{bookType:'xlsx'});
 }
@@ -13729,7 +13973,7 @@ async function c57DescargarMatriz(){
  btn.disabled=true;
  try{
   const d=await c58Post('c58ExcelMatriz',{productos:JSON.stringify(sel)});
-  c57EscribirXlsx(d,'PRUEBA_Akasia_Matriz_Seleccionados_'+c57FechaSV()+'.xlsx');
+  await c57EscribirXlsx(d,'PRUEBA_Akasia_Matriz_Seleccionados_'+c57FechaSV()+'.xlsx','MATRIZ');
   // Mantener el mismo proceso de confirmación que YA usa Cuadre Matriz.
   localStorage.setItem(c58UltimoKey,JSON.stringify({periodo:c57PeriodoMatriz,revisionExcel:c57RevisionMatriz?.id,items:(d.resumen||[]).map(x=>({producto:x.producto,existencia:x.existencia}))}));
   c57Mensaje('M',`✅ Excel Matriz descargado con ${d.filas.length} productos y las 57 columnas de Akasia. Confirma la importación desde el Cuadre Matriz.`);
@@ -13743,7 +13987,7 @@ async function c57DescargarMini(){
  btn.disabled=true;
  try{
   const d=await c58Post('c57GenerarExcelMini',{desde,productos:JSON.stringify(sel),confirmado:'SI'});
-  c57EscribirXlsx(d,'PRUEBA_Akasia_MiniSuper_Seleccionados_'+c57FechaSV()+'.xlsx');
+  await c57EscribirXlsx(d,'PRUEBA_Akasia_MiniSuper_Seleccionados_'+c57FechaSV()+'.xlsx','MINI');
   ci90UltimoMini={desde,items:(d.resumen||[]).map(x=>({producto:x.producto,existencia:x.existencia,fecha:x.fecha}))};
   document.getElementById('ci90ConfirmarMiniBoton').disabled=!ci90UltimoMini.items.length;
   c57Mensaje('I',`✅ Excel Mini Súper descargado: ${d.filas.length} productos y 57 columnas. No se modificó Akasia ni el estado de los conteos.`);
@@ -15085,7 +15329,7 @@ async function ci96Exportar(){
   if(!n){detalle.textContent+=' Actualiza el catálogo permanente con el Excel original vigente de la sucursal. No hace falta leer de nuevo la factura.';return;}
   const destino=suc==='MATRIZ'?'Matriz (Tienda y Bodega)':'Mini Súper';
   if(!confirm('¿Descargar '+n+' productos con existencia 0 para '+destino+'?'+(omitidos.length?' Se excluirán '+omitidos.length+' productos sin datos válidos; revisa el detalle.':'')+' Al importar en Akasia se sustituirán las existencias de estos artículos. Hazlo antes del conteo y verifica la sucursal.'))return;
-  c57EscribirXlsx(d,'AKASIA_'+suc+'_INVENTARIO_CERO_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  await c57EscribirXlsx(d,'AKASIA_'+suc+'_INVENTARIO_CERO_'+new Date().toISOString().slice(0,10)+'.xlsx');
   detalle.textContent='Excel generado: '+n+' productos en cero. '+(omitidos.length?'No incluidos: '+omitidos.map(x=>x.nombre+': '+x.motivo).join(' | '):'Importa en '+destino+' antes de comenzar el conteo.');
  }catch(e){detalle.textContent='No se generó el Excel: '+e.message;}finally{ci96.ocupado=false;ci96Dibujar();}
 }
@@ -15482,7 +15726,7 @@ function fi99Panel(box,x){const wrap=document.createElement('section');wrap.id='
  if(!plan){wrap.append(fi98Btn('Asignar conteos',()=>fi110AbrirAsignacion(x.sucursal),true));}else if(!plan.confirmado){wrap.append(fi98Btn('Asignar conteos',()=>fi98Msg('Confirma primero la importación en cero del plan ya guardado.',true)));}
  if(plan?.confirmado&&!plan.cerrado){const done=items.every(p=>dest.every(ubi=>progress.some(y=>ci93Norm(y.producto)===ci93Norm(p.nombre)&&ci93Norm(y.ubicacion)===ci93Norm(ubi)&&y.estado==='CONTADO'&&y.estadoLista==='FINALIZADA')));wrap.append(fi98Btn('Actualizar avance',fi99Actualizar));if(!done)wrap.append(fi98Btn('Asignar conteos',()=>fi99Conteos(x.sucursal),true));wrap.append(fi98Btn('Ir a Cuadre',()=>{if(x.sucursal==='MINI')abrirModuloAdmin('exportarSucursales');else abrirModuloAdmin('cuadreMatriz');}));if(done)wrap.append(fi98Btn(x.extraMini?'Confirmar cuadre final Mini Súper':'Confirmar cuadre final y cerrar factura',()=>fi99Cerrar(x.sucursal),true));}
  wrap.append(fi98Btn('Ver resultados y Excel',()=>abrirModuloAdmin('exportarSucursales')));box.append(wrap);}
-async function fi99Excel(dest){if(fi98.dirty)return fi98Msg('Guarda la factura y las relaciones primero.',true);const x=fi100Vista(fi98.current,dest),items=x.plan?x.plan.productos:fi99Seleccion(x);if(!x.plan&&fi98.current.datos.productos.some(p=>!p.uuid))return fi98Msg('Relaciona todas las líneas antes de guardar la selección del cuadre.',true);if(!items.length)return fi98Msg('Selecciona productos.',true);if(typeof XLSX==='undefined')return fi98Msg('No se cargó Excel.',true);if(!confirm('¿Preparar '+items.length+' productos en cero para '+(x.sucursal==='MINI'?'Mini Súper':'Matriz (Tienda y Bodega)')+'? Importar reemplaza las existencias de estos productos. Guarda el respaldo de Akasia. No importes dos veces ni durante el conteo. La selección quedará fija.'))return;return fi98Run(async()=>{fi98Msg('Preparando la plantilla Akasia…');const d=await c48Post('fi99Excel',{id:x.id,destino:x.sucursal,revision:x.revision,productos:JSON.stringify(items)});if(d.sucursal!==x.sucursal||!Array.isArray(d.cabeceras)||d.cabeceras.length!==57||!c48Cabeceras.every((v,i)=>d.cabeceras[i]===v)||!Array.isArray(d.filas)||d.filas.length!==items.length||d.filas.some(r=>r.length!==57||r[3]!==0||!r[55]||!r[56])||d.omitidos.length)throw Error('Plantilla inválida. No se descargó.');if(x.extraMini)fi98.current.mini.plan=d.plan;else fi98.current.plan=d.plan;fi98Render();c57EscribirXlsx(d,'AKASIA_'+x.sucursal+'_CERO_'+x.id+'.xlsx');fi98Msg('Excel descargado. Importa en la sucursal correcta y confirma antes de contar.');});}
+async function fi99Excel(dest){if(fi98.dirty)return fi98Msg('Guarda la factura y las relaciones primero.',true);const x=fi100Vista(fi98.current,dest),items=x.plan?x.plan.productos:fi99Seleccion(x);if(!x.plan&&fi98.current.datos.productos.some(p=>!p.uuid))return fi98Msg('Relaciona todas las líneas antes de guardar la selección del cuadre.',true);if(!items.length)return fi98Msg('Selecciona productos.',true);if(typeof XLSX==='undefined')return fi98Msg('No se cargó Excel.',true);if(!confirm('¿Preparar '+items.length+' productos en cero para '+(x.sucursal==='MINI'?'Mini Súper':'Matriz (Tienda y Bodega)')+'? Importar reemplaza las existencias de estos productos. Guarda el respaldo de Akasia. No importes dos veces ni durante el conteo. La selección quedará fija.'))return;return fi98Run(async()=>{fi98Msg('Preparando la plantilla Akasia…');const actual=await p140Solicitar(x.sucursal);const d=await c48Post('fi99Excel',{id:x.id,destino:x.sucursal,revision:x.revision,productos:JSON.stringify(items)});if(d.sucursal!==x.sucursal||!Array.isArray(d.cabeceras)||d.cabeceras.length!==57||!c48Cabeceras.every((v,i)=>d.cabeceras[i]===v)||!Array.isArray(d.filas)||d.filas.length!==items.length||d.filas.some(r=>r.length!==57||r[3]!==0||!r[55]||!r[56])||d.omitidos.length)throw Error('Plantilla inválida. No se descargó.');if(x.extraMini)fi98.current.mini.plan=d.plan;else fi98.current.plan=d.plan;fi98Render();await c57EscribirXlsx(d,'AKASIA_'+x.sucursal+'_CERO_'+x.id+'.xlsx',x.sucursal,actual);fi98Msg('Excel descargado. Importa en la sucursal correcta y confirma antes de contar.');});}
 function fi99Confirmar(dest){const x=fi100Vista(fi98.current,dest);if(!confirm('¿Ya importaste este Excel en Akasia y verificaste que las existencias seleccionadas quedaron en cero? No vuelvas a importarlo después de iniciar el conteo.'))return;return fi98Run(async()=>{const d=await c48Post('fi99ConfirmarCero',{id:x.id,destino:x.sucursal});fi98.current=d.factura;fi98Render();fi98Msg('Importación confirmada. Puedes asignar los conteos.');});}
 function fi99Actualizar(){return fi98AbrirFactura(fi98.current.id);}
 async function fi99Conteos(dest){return fi98Run(async()=>{const originalId=fi98.current.id,r=await c48Post('fi98Detalle',{id:originalId});fi98.current=r.factura;const x=fi100Vista(r.factura,typeof dest==='string'?dest:r.factura.sucursal),id=x.extraMini?originalId+'-MINI':originalId;if(!x.plan?.confirmado||x.plan.cerrado)throw Error('Primero confirma la importación.');if(ci93.activo||ci93.guardandoRelacion||ci93.pendientes.some(p=>p.relacionPendiente||p.estado!=='YA_CONTADO'))throw Error('Termina o guarda primero la revisión abierta en Productos.');const items=x.plan.productos;for(let i=0;i<items.length;i+=100)await c48Post('ci93Confirmar',{sucursal:x.sucursal,origen:'FACTURA_IA',referencia:id,usuario:localStorage.getItem('usuario')||'ADMIN',productos:JSON.stringify(items.slice(i,i+100))});if(ci93.sucursal!==x.sucursal)ci93.pendientes=[];ci93.sucursal=x.sucursal;ci97Hist.suc='';ci93.seleccionConteo=new Set();abrirModuloAdmin('prepararProductos');fi98El('ci93Sucursal').value=x.sucursal;await ci97CargarHistorial(true);if(ci97Hist.suc!==x.sucursal)throw Error('No se pudo cargar el historial.');ci93.seleccionConteo=new Set(ci93.contados.filter(p=>items.some(i=>i.uuid===p.uuid)).map(p=>p.uuid));if(ci93.seleccionConteo.size!==items.length)throw Error('No se pudo recuperar toda la selección.');await ci93AbrirAsignar(id);ci93Mensaje(x.sucursal==='MINI'?'Selecciona Mini Súper y su responsable.':'Elige las ubicaciones aún sin asignar. Matriz requiere conteos de Tienda y Bodega.');});}
@@ -15568,7 +15812,7 @@ async function ci104Exportar(){
   ci104Busy=true;ci103Render();estado.textContent='Preparando plantilla Akasia…';
   const d=await c58Post('ci104Excel',{desde,hasta,sucursal,areas:JSON.stringify(a),items:JSON.stringify(items),confirmado:'SI',recepcionVerificada:solapan?'SI':'NO'});
   if(d.sucursal!==sucursal||!Array.isArray(d.cabeceras)||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||d.filas.length!==items.length||d.filas.some(r=>!r[55]||!r[56]||typeof r[3]!=='number'))throw Error('La plantilla recibida no es válida.');
-  c57EscribirXlsx(d,(parcial?'PARCIAL_NO_IMPORTAR_':'REVISAR_MOVIMIENTOS_')+'AKASIA_'+sucursal+'_'+a.join('_')+'_'+desde+'_'+hasta+'.xlsx');
+  await c57EscribirXlsx(d,(parcial?'PARCIAL_NO_IMPORTAR_':'REVISAR_MOVIMIENTOS_')+'AKASIA_'+sucursal+'_'+a.join('_')+'_'+desde+'_'+hasta+'.xlsx');
   estado.textContent='Excel Akasia descargado: '+d.filas.length+' productos · 57 columnas. '+(parcial?'Conteo parcial, no importar como inventario final.':'Revisa movimientos antes de importar.');
  }catch(e){estado.textContent=e.message||String(e);alert('No se descargó el Excel: '+estado.textContent);}finally{ci104Busy=false;ci103Render();}
 }
@@ -15635,7 +15879,7 @@ function fi111Render(){const root=fi111El('fi111Work');if(!root)return;root.repl
 }
 function fi111Items(s){return fi111.rows[s].filter(r=>fi111.picks[s].has(r.uuid)&&!r.blocked).map(r=>({nombre:r.nombre,uuid:r.uuid}));}
 async function fi111Enviar(fields){if(fi111.busy||fi98.busy)return;const jobs=['MATRIZ','MINI'].map(s=>({s,items:fi111Items(s),asignaciones:fields.filter(f=>f.group===s&&f.select.value).map(f=>({sucursal:f.loc,empleado:f.select.value}))})).filter(j=>j.asignaciones.length);if(!jobs.length||jobs.some(j=>!j.items.length||j.items.length>300))return fi111Msg('Selecciona entre 1 y 300 productos por inventario y al menos un responsable.');if(!confirm('¿Enviar '+jobs.map(j=>j.items.length+' productos a '+j.asignaciones.map(a=>a.sucursal).join(' y ')).join(' · ')+'? Se crean conteos generales; no cambia Akasia.'))return;fi111Lock(true);const results=[];try{for(const j of jobs){try{fi111Msg('Guardando '+j.s+'…');const r=await c48Post('c45CrearAsignacionesLote',{productos:JSON.stringify(j.items.map(x=>x.nombre)),asignaciones:JSON.stringify(j.asignaciones),creadoPor:localStorage.getItem('usuario')||'Administrador',fi111Sources:JSON.stringify(fi111.refs),fi111Sucursal:j.s,fi111Productos:JSON.stringify(j.items)});for(const a of j.asignaciones)fi111.responsables[a.sucursal]='';fi111.picks[j.s].clear();for(const row of fi111.rows[j.s])if(j.items.some(x=>x.uuid===row.uuid))row.review=true;ci97Hist.suc='';ci93BadgeListo[j.s]=false;results.push(j.s+': '+r.lotes+' listas enviadas');}catch(e){results.push(j.s+': no se confirmó el envío. '+(e.message||String(e)));}}fi111Render();fi111Msg(results.join(' | '));}finally{fi111Lock(false);}}
-async function fi111Excel(s){if(fi111.busy)return;const items=fi111Items(s);if(!items.length||items.length>500)return fi111Msg('Selecciona de 1 a 500 productos.');if(typeof XLSX==='undefined')return fi111Msg('No se cargó Excel. Recarga la página.');if(!confirm('¿Descargar '+items.length+' productos en cero para '+s+'? No importes si ya empezaste a contar o si el inventario está cuadrado. Guarda respaldo antes de importar.'))return;fi111Lock(true);try{fi111Msg('Preparando Excel Akasia…');const d=await c48Post('ci96ExcelCero',{sucursal:s,productos:JSON.stringify(items),fi111Sources:JSON.stringify(fi111.refs)});if(d.sucursal!==s||!Array.isArray(d.cabeceras)||d.cabeceras.length!==57||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||d.filas.length!==items.length||d.filas.some(r=>r.length!==57||r[3]!==0||!r[55]||!r[56])||d.omitidos?.length)throw Error('No se descargó: '+((d.omitidos||[]).map(x=>x.nombre+': '+x.motivo).join(' | ')||'Plantilla incompleta'));c57EscribirXlsx(d,'AKASIA_'+s+'_FACTURAS_CERO_'+c57FechaSV()+'.xlsx');fi111Msg('Excel descargado. Si vas a poner en cero, importa antes de comenzar los conteos.');}catch(e){fi111Msg(e.message||String(e));}finally{fi111Lock(false);}}
+async function fi111Excel(s){if(fi111.busy)return;const items=fi111Items(s);if(!items.length||items.length>500)return fi111Msg('Selecciona de 1 a 500 productos.');if(typeof XLSX==='undefined')return fi111Msg('No se cargó Excel. Recarga la página.');if(!confirm('¿Descargar '+items.length+' productos en cero para '+s+'? No importes si ya empezaste a contar o si el inventario está cuadrado. Guarda respaldo antes de importar.'))return;fi111Lock(true);try{fi111Msg('Preparando Excel Akasia…');const d=await c48Post('ci96ExcelCero',{sucursal:s,productos:JSON.stringify(items),fi111Sources:JSON.stringify(fi111.refs)});if(d.sucursal!==s||!Array.isArray(d.cabeceras)||d.cabeceras.length!==57||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||d.filas.length!==items.length||d.filas.some(r=>r.length!==57||r[3]!==0||!r[55]||!r[56])||d.omitidos?.length)throw Error('No se descargó: '+((d.omitidos||[]).map(x=>x.nombre+': '+x.motivo).join(' | ')||'Plantilla incompleta'));await c57EscribirXlsx(d,'AKASIA_'+s+'_FACTURAS_CERO_'+c57FechaSV()+'.xlsx');fi111Msg('Excel descargado. Si vas a poner en cero, importa antes de comenzar los conteos.');}catch(e){fi111Msg(e.message||String(e));}finally{fi111Lock(false);}}
 </script>
 <style>#fi111Box .fi111-check{display:flex!important;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #dce5ee;cursor:pointer}#fi111Box .fi111-check input{flex:0 0 18px;margin:2px 0}#fi111Box .fi111-check span{flex:1}#fi111Box .fi111-check small{display:block;color:#536b83;font-size:13px;margin-top:3px}#fi111Box button{margin:4px}#fi111Status{font-weight:600;color:#315b7e}</style>
 
@@ -15838,12 +16082,12 @@ function ci122Vista(legacy){if(ci122.busy)return;ci122.legacy=legacy;ci103El('ci
 async function ci122Cargar(){if(ci122.busy)return;if(ci122.legacy){ci103Cargar();return;}const seq=++ci122.seq,st=ci103El('ci122Estado');st.textContent='Consultando lotes…';try{const d=await c58Post('ci122Lotes',{lote:ci122.open,soloConteos127:'SI'});if(seq!==ci122.seq||ci122.legacy)return;if(!Array.isArray(d.lotes)||d.lotes.some(l=>l.grupos.some(g=>(!Array.isArray(g.exportaciones128)||!Array.isArray(g.areas134)||typeof g.listo134!=='boolean'))))throw Error('Actualiza y publica Apps Script a 1.7.134.');ci122.lotes=d.lotes;st.textContent=d.anteriores?d.anteriores+' listas anteriores disponibles en Historial anterior.':'Lotes separados por envío.';ci122Render();}catch(e){if(seq===ci122.seq)st.textContent=e.message;}}
 function ci127Estado(g){if(g.estado==='ANULADO')return 'Anulado';return g.listo134?'Contado':'En conteo';}
 function ci134Areas(g){return g.areas134.map(a=>ci103Labels[a]).join(' + ');}
-function ci122Render(){const root=ci103El('ci122Lista');if(!root)return;root.replaceChildren();const f=ci103El('ci122Filtro').value,desde=ci103El('ci122Desde').value,hasta=ci103El('ci122Hasta').value,done=g=>['Contado','Anulado'].includes(ci127Estado(g));for(const l of ci122.lotes){if(desde&&l.fecha.slice(0,10)<desde||hasta&&l.fecha.slice(0,10)>hasta||f==='actuales'&&l.grupos.every(done)||f==='historial'&&!l.grupos.some(done))continue;const card=c121Node('div',undefined,'ci122-card');card.append(c121Node('strong',l.id+' · '+l.nombre),c121Node('div',l.fecha,'ci122-status'));for(const g of l.grupos){const group=c121Node('div',undefined,'ci122-group'),estado=ci127Estado(g),contados=g.listas.filter(a=>a.estado==='FINALIZADA').reduce((n,a)=>n+a.contados,0);group.append(c121Node('strong',g.sucursal==='MINI'?'Mini Súper':'Matriz'),c121Node('div',estado,'ci127-'+(estado==='Contado'?'ok':'muted')));g.listas.forEach(a=>{group.append(c121Node('div',ci103Labels[a.area]+' · '+a.empleado+' · '+a.contados+'/'+a.total+' · '+(a.estado==='FINALIZADA'?'Contado':a.estado),'ci122-status'));if(a.id&&c123SoyAdmin()&&c42Norm(a.empleado)==='ADMIN'&&c123Activa(a.estado))group.append(c121Btn('Registrar mi conteo · '+ci103Labels[a.area],()=>c123Abrir(a.id)));});if(g.errores.length)group.append(c121Node('p',g.errores.join(' · '),'ci103-warn'));const batches=g.exportaciones128||[];if(g.registro){if(['PREPARADO','EXPORTADO'].includes(g.estado))group.append(c121Btn('Recuperar Excel Akasia',()=>ci122Export(l,g,true)));if(g.estado==='EXPORTADO')group.append(c121Btn('Confirmar importación en Akasia',()=>ci122Confirmar(l,g)));if(g.estado==='CUADRADO')group.append(c121Node('p','Importación confirmada.','ci127-ok'));}else{if(g.restantes128>0&&g.estado!=='ANULADO'){const download=c121Btn('Descargar Excel Akasia · '+ci134Areas(g),()=>ci128Descargar(l,g));download.className='ci93-boton';download.dataset.ci134Bloqueado=g.listo134?'0':'1';group.append(download);if(!g.listo134)group.append(c121Node('p','Completa los conteos asignados: '+ci134Areas(g)+'.','ci103-warn'));if(batches.length)group.append(c121Node('div',g.restantes128+' productos pendientes de exportar','ci122-status'));}for(const b of batches){const r=c121Node('div',undefined,'ci128-batch');r.append(c121Node('span',b.total+' productos · '+(b.estado==='CUADRADO'?'Cuadrados':b.estado==='EXPORTADO'?'Excel generado':'Archivo preparado'),'ci122-status'));if(b.estado!=='CUADRADO')r.append(c121Btn('Recuperar Excel',()=>ci128Descargar(l,g,b)));if(b.estado==='EXPORTADO')r.append(c121Btn('Confirmar importación',()=>ci128Confirmar(l,g,b)));group.append(r);}}if(contados){const advanced=document.createElement('details');advanced.className='ci127-advanced';advanced.append(c121Node('summary','Consultar conteo físico (no importar en Akasia)'),c121Btn('Descargar solo cantidades',()=>ci127Descargar(l.id,g.sucursal)));group.append(advanced);}card.append(group);}card.append(c121Btn(ci122.open===l.id?'Ocultar productos':'Ver cantidades',()=>{if(ci122.busy)return;ci122.open=ci122.open===l.id?'':l.id;ci122Cargar();}));if(ci122.open===l.id)for(const g of l.grupos){card.append(c121Node('h4',g.sucursal));for(const x of g.productos||[]){const row=c121Node('div',undefined,'ci122-row');row.append(c121Node('span',x.nombre),c121Node('span',g.areas134.map(k=>ci103Labels[k]+': '+(x[k]===null?'Pendiente':x[k])).join(' · ')));card.append(row);}}root.append(card);}if(!root.children.length)root.textContent='No hay lotes en esta selección.';root.querySelectorAll('button').forEach(b=>b.disabled=ci122.busy||b.dataset.ci134Bloqueado==='1');}
+function ci122Render(){const root=ci103El('ci122Lista');if(!root)return;root.replaceChildren();const f=ci103El('ci122Filtro').value,desde=ci103El('ci122Desde').value,hasta=ci103El('ci122Hasta').value,done=g=>['Contado','Anulado'].includes(ci127Estado(g));for(const l of ci122.lotes){if(desde&&l.fecha.slice(0,10)<desde||hasta&&l.fecha.slice(0,10)>hasta||f==='actuales'&&l.grupos.every(done)||f==='historial'&&!l.grupos.some(done))continue;const card=c121Node('div',undefined,'ci122-card');card.append(c121Node('strong',l.id+' · '+l.nombre),c121Node('div',l.fecha,'ci122-status'));for(const g of l.grupos){const group=c121Node('div',undefined,'ci122-group'),estado=ci127Estado(g),contados=g.listas.filter(a=>a.estado==='FINALIZADA').reduce((n,a)=>n+a.contados,0);group.append(c121Node('strong',g.sucursal==='MINI'?'Mini Súper':'Matriz'),c121Node('div',estado,'ci127-'+(estado==='Contado'?'ok':'muted')));g.listas.forEach(a=>{group.append(c121Node('div',ci103Labels[a.area]+' · '+a.empleado+' · '+a.contados+'/'+a.total+' · '+(a.estado==='FINALIZADA'?'Contado':a.estado),'ci122-status'));if(a.id&&c123SoyAdmin()&&c42Norm(a.empleado)==='ADMIN'&&c123Activa(a.estado))group.append(c121Btn('Registrar mi conteo · '+ci103Labels[a.area],()=>c123Abrir(a.id)));});if(g.errores.length)group.append(c121Node('p',g.errores.join(' · '),'ci103-warn'));const batches=g.exportaciones128||[];if(g.registro){if(['PREPARADO','EXPORTADO'].includes(g.estado))group.append(c121Btn('Recuperar Excel Akasia',()=>ci122Export(l,g,true)));if(g.estado==='EXPORTADO')group.append(c121Btn('Confirmar importación en Akasia',()=>ci122Confirmar(l,g)));if(g.estado==='CUADRADO')group.append(c121Node('p','Importación confirmada.','ci127-ok'));}else{if(g.restantes128>0&&g.estado!=='ANULADO'){const download=c121Btn('Descargar Excel Akasia · '+ci134Areas(g),()=>ci128Descargar(l,g));download.className='ci93-boton';download.dataset.ci134Bloqueado=g.listo134?'0':'1';group.append(download);if(!g.listo134)group.append(c121Node('p','Completa los conteos asignados: '+ci134Areas(g)+'.','ci103-warn'));if(batches.length)group.append(c121Node('div',g.restantes128+' productos pendientes de exportar','ci122-status'));}for(const b of batches){const r=c121Node('div',undefined,'ci128-batch');r.append(c121Node('span',b.total+' productos · '+(b.estado==='CUADRADO'?'Cuadrados':b.estado==='EXPORTADO'?'Excel generado':'Archivo preparado'),'ci122-status'));if(b.estado!=='CUADRADO')r.append(c121Btn('Regenerar Excel actualizado',()=>ci128Descargar(l,g,b)));if(b.estado==='EXPORTADO')r.append(c121Btn('Confirmar importación',()=>ci128Confirmar(l,g,b)));group.append(r);}}if(contados){const advanced=document.createElement('details');advanced.className='ci127-advanced';advanced.append(c121Node('summary','Consultar conteo físico (no importar en Akasia)'),c121Btn('Descargar solo cantidades',()=>ci127Descargar(l.id,g.sucursal)));group.append(advanced);}card.append(group);}card.append(c121Btn(ci122.open===l.id?'Ocultar productos':'Ver cantidades',()=>{if(ci122.busy)return;ci122.open=ci122.open===l.id?'':l.id;ci122Cargar();}));if(ci122.open===l.id)for(const g of l.grupos){card.append(c121Node('h4',g.sucursal));for(const x of g.productos||[]){const row=c121Node('div',undefined,'ci122-row');row.append(c121Node('span',x.nombre),c121Node('span',g.areas134.map(k=>ci103Labels[k]+': '+(x[k]===null?'Pendiente':x[k])).join(' · ')));card.append(row);}}root.append(card);}if(!root.children.length)root.textContent='No hay lotes en esta selección.';root.querySelectorAll('button').forEach(b=>b.disabled=ci122.busy||b.dataset.ci134Bloqueado==='1');}
 function ci127Filas(g){const areas=g.areas134,header=['Producto',...areas.map(a=>ci103Labels[a]),...(areas.length>1?['Total contado']:[]),'Estado'];return [header,...(g.productos||[]).map(x=>{const q=areas.map(a=>typeof x[a]==='number'&&Number.isFinite(x[a])&&x[a]>=0?x[a]:null),complete=q.length>0&&q.every(v=>v!==null);return [x.nombre,...q,...(areas.length>1?[complete?q.reduce((n,v)=>n+v,0):null]:[]),complete?'Contado':q.some(v=>v!==null)?'Parcial':'Pendiente'];})];}
 async function ci127Descargar(id,suc){if(ci122.busy)return;ci122.busy=true;ci122Render();const st=ci103El('ci122Estado');try{st.textContent='Descargando cantidades…';const d=await c58Post('ci122Lotes',{lote:id,soloConteos127:'SI'}),l=d.lotes?.find(x=>x.id===id),g=l?.grupos.find(x=>x.sucursal===suc);if(!g||!Array.isArray(g.productos)||!g.productos.length)throw Error('No hay cantidades disponibles.');if(typeof XLSX==='undefined')throw Error('Recarga la aplicación para habilitar Excel.');const filas=ci127Filas(g),ws=XLSX.utils.aoa_to_sheet(filas),wb=XLSX.utils.book_new();ws['!cols']=[{wch:48},...filas[0].slice(1).map((v,i)=>({wch:Math.max(16,v.length+2)}))];XLSX.utils.book_append_sheet(wb,ws,'Conteo fisico');XLSX.writeFile(wb,'CONTEO_'+id+'_'+suc+'.xlsx',{bookType:'xlsx'});st.textContent='Excel de cantidades generado · '+id+' · '+suc;}catch(e){st.textContent=e.message||String(e);}finally{ci122.busy=false;ci122Render();}}
-async function ci122Export(l,g,retry){if(ci122.busy)return;if(!confirm((retry?'Recuperar la misma exportación si aún coincide. ':'')+'Existencia = conteo físico de '+ci134Areas(g)+'. No incluye recepción pendiente ni descuenta ventas posteriores. Revisa los movimientos antes de importar. ¿Continuar?'))return;ci122.busy=true;ci122Render();const st=ci103El('ci122Estado');try{st.textContent='Preparando '+l.id+'…';const d=await c58Post('ci104Excel',{lote122:l.id,sucursal:g.sucursal,areas:JSON.stringify(g.areas134),confirmado:'SI',reintento122:retry?'SI':'NO'});if(d.lote!==l.id||d.sucursal!==g.sucursal||!d.huella||!Array.isArray(d.cabeceras)||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||d.filas.length!==g.total||d.filas.some(r=>!r[55]||!r[56]||typeof r[3]!=='number'))throw Error('Plantilla inválida.');c57EscribirXlsx(d,'REVISAR_MOVIMIENTOS_'+l.id+'_'+g.sucursal+'.xlsx');await c58Post('ci122Estado',{lote122:l.id,sucursal:g.sucursal,huella:d.huella,estado:'EXPORTADO'});st.textContent='Excel generado. Confirma la importación después de actualizar Akasia.';}catch(e){alert(e.message||String(e));}finally{ci122.busy=false;await ci122Cargar();}}
+async function ci122Export(l,g,retry){if(ci122.busy)return;if(!confirm((retry?'Regenerar con el catálogo vigente si el conteo anterior aún es verificable. No importes dos veces. ':'')+'Existencia = conteo físico de '+ci134Areas(g)+'. No incluye recepción pendiente ni descuenta ventas posteriores. Revisa los movimientos antes de importar. ¿Continuar?'))return;ci122.busy=true;ci122Render();const st=ci103El('ci122Estado');try{st.textContent='Preparando '+l.id+'…';const actual=await p140Solicitar(g.sucursal);const d=await c58Post('ci104Excel',{lote122:l.id,sucursal:g.sucursal,areas:JSON.stringify(g.areas134),confirmado:'SI',reintento122:retry?'SI':'NO'});if(d.lote!==l.id||d.sucursal!==g.sucursal||!d.huella||!Array.isArray(d.cabeceras)||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||d.filas.length!==g.total||d.filas.some(r=>!r[55]||!r[56]||typeof r[3]!=='number'))throw Error('Plantilla inválida.');await c57EscribirXlsx(d,'REVISAR_MOVIMIENTOS_'+l.id+'_'+g.sucursal+'.xlsx',g.sucursal,actual);await c58Post('ci122Estado',{lote122:l.id,sucursal:g.sucursal,huella:d.huella,estado:'EXPORTADO'});st.textContent='Excel generado. Confirma la importación después de actualizar Akasia.';}catch(e){alert(e.message||String(e));}finally{ci122.busy=false;await ci122Cargar();}}
 async function ci122Confirmar(l,g){if(ci122.busy||!confirm('¿Ya importaste correctamente el Excel de '+l.id+' · '+g.sucursal+' en Akasia?'))return;ci122.busy=true;ci122Render();try{await c58Post('ci122Estado',{lote122:l.id,sucursal:g.sucursal,huella:g.registro.huella,estado:'CUADRADO'});}catch(e){alert(e.message);}finally{ci122.busy=false;ci122Cargar();}}
-async function ci128Descargar(l,g,batch){if(ci122.busy)return;if(!batch&&!g.listo134)return alert('Completa los conteos de '+ci134Areas(g)+'.');ci122.busy=true;ci122Render();const st=ci103El('ci122Estado'),base={lote122:l.id,sucursal:g.sucursal};try{let d;if(batch){if(!confirm('Recuperar el archivo anterior. Verifica que no haya cambios de existencias antes de importarlo.'))return;d=await c58Post('ci128Exportar',{...base,modo:'RECUPERAR',exportacion:batch.id,confirmado:'SI'});}else{st.textContent='Revisando productos…';const v=await c58Post('ci128Exportar',{...base,modo:'PREVIA'});const omitted=(v.omitidos||[]).map(x=>x.nombre+' — '+x.motivo).join('\n');if(!v.total){alert('No hay productos listos para importar en Akasia.\n'+omitted);return;}if(!confirm('Exportar '+v.total+' productos a '+(g.sucursal==='MINI'?'Mini Súper':'Matriz')+' · '+ci134Areas(g)+' con las 57 columnas de Akasia.'+(omitted?'\n\nQuedan pendientes:\n'+omitted:'')+'\n\nSe usarán las cantidades físicas completas. Revisa ventas y recepciones posteriores al conteo antes de importar. ¿Continuar?'))return;d=await c58Post('ci128Exportar',{...base,modo:'PREPARAR',huella:v.huella,confirmado:'SI'});}if(d.lote!==l.id||d.sucursal!==g.sucursal||!d.exportacion||!d.huella||!Array.isArray(d.cabeceras)||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||!d.filas.length||d.filas.some(r=>!r[55]||!r[56]||typeof r[3]!=='number'))throw Error('Plantilla inválida.');c57EscribirXlsx(d,'AKASIA_'+l.id+'_'+g.sucursal+'_'+d.exportacion.slice(-8)+'.xlsx');await c58Post('ci128Exportar',{...base,modo:'EXPORTADO',exportacion:d.exportacion,huella:d.huella});st.textContent='Excel Akasia generado: '+d.filas.length+' productos.';}catch(e){alert(e.message||String(e));}finally{ci122.busy=false;await ci122Cargar();}}
+async function ci128Descargar(l,g,batch){if(ci122.busy)return;if(!batch&&!g.listo134)return alert('Completa los conteos de '+ci134Areas(g)+'.');ci122.busy=true;ci122Render();const st=ci103El('ci122Estado'),base={lote122:l.id,sucursal:g.sucursal,proteccion140:'SI'};try{let d,actual;if(batch){if(!confirm('Regenerar con el Excel vigente de Akasia. Si ya importaste este lote, no lo importes de nuevo. Verifica los movimientos posteriores al conteo.'))return;actual=await p140Solicitar(g.sucursal);d=await c58Post('ci128Exportar',{...base,modo:'RECUPERAR',exportacion:batch.id,confirmado:'SI'});}else{st.textContent='Revisando productos…';const v=await c58Post('ci128Exportar',{...base,modo:'PREVIA'});const omitted=(v.omitidos||[]).map(x=>x.nombre+' — '+x.motivo).join('\n');if(!v.total){alert('No hay productos listos para importar en Akasia.\n'+omitted);return;}if(!confirm('Exportar '+v.total+' productos a '+(g.sucursal==='MINI'?'Mini Súper':'Matriz')+' · '+ci134Areas(g)+' con las 57 columnas de Akasia.'+(omitted?'\n\nQuedan pendientes:\n'+omitted:'')+'\n\nSe usarán las cantidades físicas completas. Revisa ventas y recepciones posteriores al conteo antes de importar. ¿Continuar?'))return;if(!Array.isArray(v.filas))throw Error('Actualiza Apps Script a 1.7.140.');actual=await p140Solicitar(g.sucursal);p140Combinar({cabeceras:c48Cabeceras,filas:v.filas},actual);d=await c58Post('ci128Exportar',{...base,modo:'PREPARAR',huella:v.huella,confirmado:'SI'});}if(d.lote!==l.id||d.sucursal!==g.sucursal||!d.exportacion||!d.huella||!Array.isArray(d.cabeceras)||!c48Cabeceras.every((v,i)=>v===d.cabeceras[i])||!Array.isArray(d.filas)||!d.filas.length||d.filas.some(r=>!r[55]||!r[56]||typeof r[3]!=='number'))throw Error('Plantilla inválida.');await c57EscribirXlsx(d,'AKASIA_'+l.id+'_'+g.sucursal+'_'+d.exportacion.slice(-8)+'.xlsx',g.sucursal,actual);await c58Post('ci128Exportar',{...base,modo:'EXPORTADO',exportacion:d.exportacion,huella:d.huella});st.textContent='Excel Akasia generado: '+d.filas.length+' productos.';}catch(e){alert(e.message||String(e));}finally{ci122.busy=false;await ci122Cargar();}}
 async function ci128Confirmar(l,g,b){if(ci122.busy||!confirm('¿Ya importaste correctamente este archivo de '+b.total+' productos en Akasia?'))return;ci122.busy=true;ci122Render();try{await c58Post('ci128Exportar',{lote122:l.id,sucursal:g.sucursal,modo:'CUADRADO',exportacion:b.id,huella:b.huella});}catch(e){alert(e.message);}finally{ci122.busy=false;await ci122Cargar();}}
 </script>
 <style>
@@ -15976,5 +16220,6 @@ function p138Dia(delta){let f=new Date(Date.now()-6*3600000);f.setUTCDate(f.getU
 function p138Periodo(v){p138PeriodoActual=v;const box=document.getElementById('p138Rango');box.hidden=v!=='rango';document.querySelectorAll('#p138Entregas .p138-period button').forEach((b,i)=>b.classList.toggle('active',['hoy','ayer','semana','rango'][i]===v));if(v!=='rango'){document.getElementById('p138Desde').value=p138Dia(v==='ayer'?-1:v==='semana'?-6:0);document.getElementById('p138Hasta').value=p138Dia(v==='ayer'?-1:0);p138Cargar(0);}else if(!document.getElementById('p138Desde').value){document.getElementById('p138Desde').value=p138Dia(-1);document.getElementById('p138Hasta').value=p138Dia(0);}}
 async function p138Cargar(page){const id=++p138Solicitud,el=n=>document.getElementById(n),estado=el('p138Estado');page=Math.max(0,page||0);el('p138Prev').disabled=el('p138Next').disabled=true;el('p138Lista').replaceChildren();el('p139CuadreAviso').hidden=true;estado.textContent='Consultando entregas…';try{const d=await m200PostAdmin({accion:'p138HistorialEntregas',desde:el('p138Desde').value,hasta:el('p138Hasta').value,filtroSucursal:el('p138Sucursal').value,buscar:el('p138Buscar').value,pagina:page});if(id!==p138Solicitud)return;p138Pagina=page;const aviso=el('p139CuadreAviso');aviso.hidden=false;aviso.textContent=d.cuadre139===true?'Cuadre actual de Akasia · Matriz = Tienda + Bodega. Sin distintivo: cuadre no confirmado.':'No se pudo verificar el estado de cuadre. Actualiza Apps Script o vuelve a consultar.';estado.textContent=d.total+' líneas recibidas · '+d.productos+' productos distintos · Página '+(page+1);let fecha='';el('p138Lista').innerHTML=d.entregas.map(x=>{let cab='';if(fecha!==x.fecha.slice(0,10)){fecha=x.fecha.slice(0,10);cab='<div class="p138-date">'+m200Esc(fecha)+'</div>';}return cab+'<div class="p138-card"><div style="min-width:0"><b>'+m200Esc(x.producto)+'</b>'+p139Badge(x)+'<small>'+m200Esc(x.sucursal)+' · Desde '+m200Esc(x.origen)+'</small><small>'+m200Esc(x.fecha)+' · '+m200Esc(x.empleado||'Sin responsable registrado')+'</small><small>Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+(x.tipo==='Complemento'?' · Complemento':'')+'</small><small>'+m200Esc(x.idPedido)+'</small></div><div class="p138-num">'+x.recibido+'<small>Recibido</small><small>'+m200Esc(x.presentacion||'')+'</small></div></div>';}).join('')||'<p>No hay entregas confirmadas en estas fechas.</p>';el('p138Prev').disabled=page===0;el('p138Next').disabled=(page+1)*40>=d.total;}catch(e){if(id===p138Solicitud)estado.textContent='⚠️ '+e.message;}}
 </script>
+<style id="p140Style">.p140-dialog{width:min(94vw,450px);max-height:90vh;overflow:auto;border:1px solid #dce6f0;border-radius:20px;padding:20px;background:#fff;color:#21344c;text-align:left;box-shadow:0 18px 60px #1a36553d}.p140-dialog::backdrop{background:#13294488}.p140-dialog h3{font-size:20px;margin:0 0 10px}.p140-dialog p{font-size:14px;line-height:1.45}.p140-destino{font-weight:800;color:#1262b8}.p140-upload{display:block;background:#f1f6fd;padding:12px;border-radius:12px;font-size:13px;font-weight:700}.p140-upload input{max-width:100%;min-width:0;min-height:40px;font-size:12px}.p140-check{display:flex;align-items:center;gap:9px;font-size:13px;margin:12px 0;line-height:1.4}.p140-check input{flex:0 0 20px;width:20px!important;height:20px!important;min-height:20px!important;margin:0!important}.p140-estado{font-size:13px;color:#9d402b;overflow-wrap:anywhere}.p140-dialog .p140-cancel{background:#e8eef5!important;color:#354b62!important;box-shadow:none!important}</style>
 </body>
 </html>
