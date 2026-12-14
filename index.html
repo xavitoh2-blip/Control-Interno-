@@ -2545,7 +2545,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.147</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.149</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -3341,7 +3341,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                   <nav class="a280-tabs" aria-label="Secciones de asistencia">
                     <button class="active" type="button" data-a280-tab="resumen" onclick="a280Tab('resumen')">📊 Resumen</button>
                     <button type="button" data-a280-tab="equipo" onclick="a280Tab('equipo')">👥 Colaboradores</button>
-                    <button type="button" data-a280-tab="planilla" onclick="a280Tab('planilla')">💵 Borrador de pagos</button>
+                    <button type="button" data-a280-tab="planilla" onclick="a280Tab('planilla')">💵 Pagos diarios</button>
                     <button type="button" class="a281-reviewall" onclick="a281AbrirGeneral()">📋 Revisar registros</button>
                   </nav>
                   <section id="a280ViewResumen">
@@ -3377,11 +3377,11 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                   </section>
                   <section id="a280ViewPlanilla" hidden>
                     <div class="a280-panel">
-                      <div class="a280-panel-head"><span class="a280-panel-title">Previsión de pago</span><span class="a280-pill warn">No es planilla definitiva</span></div>
-                      <div id="a280PayHeader" class="a280-pay-head"></div>
+                      <div class="a280-panel-head"><span class="a280-panel-title">Control de pagos base</span></div>
+                      <div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0"><button class="a280-inline-btn" onclick="a149Periodo('hoy')">Hoy</button><button class="a280-inline-btn" onclick="a149Periodo('ayer')">Ayer</button><button class="a280-inline-btn" onclick="a149Periodo('semana')">Semana</button><button class="a280-inline-btn" onclick="a149Periodo('quincena')">Quincena</button><button class="a280-inline-btn" onclick="a149Periodo('mes')">Mes</button></div><div id="a280PayHeader" class="a280-pay-head"></div>
                       <div id="a280Planilla"></div>
                       <div class="a280-actions"><button type="button" onclick="a280Exportar()">↓ Exportar borrador CSV</button></div>
-                      <div class="a280-note">Solo se incluyen jornadas revisadas y aprobadas. La tarifa es configurable por empleado en esta sesión. Se muestran por separado extras autorizadas, pendientes, descansos, recargos y descuentos legales que necesitan cálculo adicional. Nada de esto registra pagos ni altera la asistencia.</div>
+                      <div class="a280-note">Las entradas nuevas generan un pago base estimado, incluso sin salida. Registrar pago solo anota un pago ya realizado; no envía dinero. Los recargos, prestaciones y extras no están incluidos. Los registros anteriores conservan sus reglas; no se presumen pagados.</div>
                     </div>
                   </section>
                 </div>
@@ -4299,7 +4299,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                     cargarPedidosEnBodega();
                 } else {
                     document.getElementById("menuPedidos").style.display = "block";
-                    if (!catalogoProductosPedido.length) cargarCatalogoProductosPedido();
+                    cargarCatalogoProductosPedido(true).catch(()=>{});
                     p135CargarSugerencias();
                 }
             } else if (nombre === "gondolas") {
@@ -4332,7 +4332,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 if (normalizarEmpleado(localStorage.getItem("sucursal")) !== "bodega") return volverMenuPrincipal();
                 document.getElementById("moduloCompras").style.display = "block";
                 cargarComprasPendientes();
-                if (!catalogoProductosPedido.length) cargarCatalogoProductosPedido();
+                cargarCatalogoProductosPedido(true).catch(()=>{});
             }
             window.scrollTo(0,0);
         }
@@ -4524,7 +4524,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const menu = document.getElementById("menuPedidos");
             const abrir = (menu.style.display === "none" || menu.style.display === "");
             menu.style.display = abrir ? "block" : "none";
-            if (abrir && catalogoProductosPedido.length === 0) cargarCatalogoProductosPedido();
+            if (abrir) cargarCatalogoProductosPedido(true).catch(()=>{});
             if(abrir)p135CargarSugerencias();
         }
 
@@ -5056,14 +5056,14 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             const previo=d.activa?d.turno:sel.value;
             sel.replaceChildren(new Option('-- Selecciona Turno --',''));
             d.turnos.forEach(t=>{
-                const nombre=t.id==='bodega_11_19'?'Bodega 11 a 7':t.id.charAt(0).toUpperCase()+t.id.slice(1);
-                sel.add(new Option(nombre+' ('+t.inicio+' - '+t.fin+')',t.id));
+                const nombre=({bodega_11_19:'Bodega',medio_turno:'Medio turno',doble:'Turno doble',flexible:'Jornada flexible'})[t.id]||t.id.charAt(0).toUpperCase()+t.id.slice(1);
+                sel.add(new Option(t.flexible?nombre:nombre+' ('+t.inicio+' - '+t.fin+')',t.id));
             });
-            if(d.turnos.some(t=>t.id===previo))sel.value=previo;
+            if(d.turnos.some(t=>t.id===previo))sel.value=previo;else if(d.turnos.length===1&&d.turnos[0].flexible)sel.value=d.turnos[0].id;
             sel.disabled=!!(d.activa||d.completada);
             const actual=d.turnos.find(t=>t.id===sel.value);
             cont.style.display='none';entrada.style.display='none';salida.style.display='none';motivos.style.display='none';
-            horario.textContent=actual?'Horario: '+actual.inicio+' - '+actual.fin+' · Almuerzo: '+(actual.almuerzo?'1 hora':'sin hora'):'';
+            horario.textContent=actual?(actual.flexible?'Horario flexible · Sin hora fija de entrada o salida':'Horario: '+actual.inicio+' - '+actual.fin+' · Almuerzo: '+(actual.almuerzo?'1 hora':'sin hora')):'';
             if(d.completada){info.textContent='✅ Turno finalizado hoy. Entrada: '+(d.horaEntrada||'—')+' · Salida: '+(d.horaSalida||'—');return;}
             if(d.activa){
                 cont.style.display='block';salida.style.display='block';info.textContent='🟢 Turno activo desde '+(d.horaEntrada||'la entrada registrada')+'. Puedes cerrar tu turno con GPS.';
@@ -5071,7 +5071,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 return;
             }
             if(!actual){info.textContent='Selecciona tu turno para registrar entrada.';return;}
-            const faltan=a196Minutos(actual.inicio)-a196Minutos(a196HoraActual());
+            const faltan=actual.flexible?0:a196Minutos(actual.inicio)-a196Minutos(a196HoraActual());
             if(faltan>15){info.textContent='🕒 Podrás registrar entrada desde las '+(function(){const min=a196Minutos(actual.inicio)-15;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');})();return;}
             cont.style.display='block';entrada.style.display='block';
             if(faltan<0){motivos.style.display='block';document.getElementById('a196MotivoTitulo').textContent='Llegada tarde ('+(-faltan)+' min). Explica por qué registras tu entrada después de la hora.';info.textContent='⚠️ Tu entrada tiene '+(-faltan)+' minutos de tardanza. Se guardará para revisión.';}
@@ -5086,7 +5086,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             if(!t)return alert('Selecciona un turno válido.');
             if(tipoMarca==='Entrada'&&(d.activa||d.completada))return alert('Ya registraste este turno.');
             if(tipoMarca==='Salida'&&!d.activa)return alert('No tienes un turno abierto.');
-            const tarde=tipoMarca==='Entrada'&&a196Minutos(a196HoraActual())>a196Minutos(t.inicio);
+            const tarde=tipoMarca==='Entrada'&&!t.flexible&&a196Minutos(a196HoraActual())>a196Minutos(t.inicio);
             const motivo=document.getElementById('a196Motivo').value,detalle=document.getElementById('a196Detalle').value.trim();
             if(tarde&&(!motivo||!detalle))return alert('Indica el motivo y explica tu tardanza.');
             if(!navigator.geolocation)return alert('Tu dispositivo no permite consultar el GPS.');
@@ -5238,15 +5238,15 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         function a215Tarjeta(x){
             const card=document.createElement('div'),etiqueta=a215EtiquetasEstado(x);
             card.className='a215-persona';
-            card.innerHTML='<div class="a215-persona-head"><div><strong>'+a196Esc(x.empleado)+'</strong><small>Turno: '+a196Esc(x.turno)+' · '+a196Esc(x.horaProgramadaInicio||'')+'–'+a196Esc(x.horaProgramadaFin||'')+'</small></div><span class="a215-badge '+etiqueta[1]+'">'+etiqueta[0]+'</span></div>'+
+            card.innerHTML='<div class="a215-persona-head"><div><strong>'+a196Esc(x.empleado)+'</strong><small>Turno: '+a196Esc(x.flexible?'Jornada flexible':x.turno)+' · '+(x.flexible?'Sin horario fijo':a196Esc(x.horaProgramadaInicio||'')+'–'+a196Esc(x.horaProgramadaFin||''))+'</small></div><span class="a215-badge '+etiqueta[1]+'">'+etiqueta[0]+'</span></div>'+
                 '<div class="a215-horas"><div class="a215-hora"><span>🟢 Entrada</span><b>'+a196Esc(a215HoraAmPm(x.entrada))+'</b></div><div class="a215-hora"><span>🔴 Salida</span><b>'+a196Esc(a215HoraAmPm(x.salida))+'</b></div></div>'+
                 '<div class="a215-detalle">⏰ Tardanza: <b>'+Number(x.tarde||0)+' min</b> · Extra registrado: <b>'+Number(x.extraReal||0)+' min</b> · Revisión: <b>'+a196Esc(x.revision?.decision||'PENDIENTE')+'</b></div>'+
                 (x.motivo?'<div class="a215-aviso" style="margin:9px 0 0">Motivo: '+a196Esc(x.motivo)+' — '+a196Esc(x.detalle)+'</div>':'')+
-                '<details class="a215-revision"><summary>📍 Ubicaciones y '+(x.salida?'revisión administrativa':'detalle de la marca')+'</summary><div class="a215-detalle">Entrada: '+a196Mapa(x.gpsEntrada)+'<div>Salida: '+a196Mapa(x.gpsSalida)+'</div><div>Jornada programada: '+Number(x.jornada||480)/60+' h · Almuerzo: '+Number(x.almuerzo||0)+' min</div></div></details>';
-            if(x.salida){
+                '<details class="a215-revision"><summary>📍 Ubicaciones y '+(x.salida?'revisión administrativa':'detalle de la marca')+'</summary><div class="a215-detalle">Entrada: '+a196Mapa(x.gpsEntrada)+'<div>Salida: '+a196Mapa(x.gpsSalida)+'</div><div>Jornada programada: '+(x.flexible?'Sin horario fijo':Number(x.jornada??480)/60+' h')+' · Almuerzo: '+Number(x.almuerzo||0)+' min</div></div></details>';
+            if(x.entrada&&(x.salida||a215EstadoRegistro(x)==='SIN_SALIDA')&&!x.pago){
                 const detalles=card.querySelector('.a215-revision'),contenido=document.createElement('div');
                 const decision=document.createElement('select');
-                [['PENDIENTE','Pendiente de revisión'],['COMPLETA','Reconocer jornada completa (8 h)'],['EFECTIVA','Reconocer tiempo efectivo']].forEach(([v,t])=>decision.add(new Option(t,v)));
+                [['PENDIENTE','Pendiente de revisión'],['COMPLETA','Reconocer jornada asignada'],...(x.salida?[['EFECTIVA','Reconocer tiempo efectivo']]:[])].forEach(([v,t])=>decision.add(new Option(t,v)));
                 decision.value=x.revision?.decision||'PENDIENTE';
                 const extra=document.createElement('input');extra.type='number';extra.min='0';extra.max=String(x.extraReal||0);extra.step='1';extra.value=String(x.revision?.extra||0);
                 const comentario=document.createElement('textarea');comentario.rows=2;comentario.placeholder='Comentario del administrador (opcional)';comentario.value=x.revision?.comentario||'';
@@ -5876,16 +5876,17 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 </div>`;
         }
         // v1.6.65: inicia carga del catálogo al abrir el pedido; no bloquea la pantalla.
+        let p148BodegaFecha=0;
         async function c60CargarCatalogoBodega(){
             const suc=obtenerPedidoBodegaAbierto()?.sucursal||'';
-            if(c62CatalogoSucursal===suc&&c60CatalogoBodega.length)return c60CatalogoBodega;
+            if(c62CatalogoSucursal===suc&&c60CatalogoBodega.length&&Date.now()-p148BodegaFecha<60000)return c60CatalogoBodega;
             if(c62CatalogoPromesa&&c62CatalogoSucursal===suc)return c62CatalogoPromesa;
             c62CatalogoSucursal=suc;
             c60CatalogoBodega=[]; // no usar accidentalmente el catálogo de otra sucursal
             const carga=(async()=>{
-                const r=await fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(suc));
+                const r=await fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(suc)+'&_='+Date.now(),{cache:'no-store'});
                 const d=await r.json();if(d.status!=='OK'||!Array.isArray(d.productos))throw Error(d.mensaje||'No se pudo cargar el catálogo Akasia');
-                if(c62CatalogoSucursal===suc)c60CatalogoBodega=d.productos;
+                if(c62CatalogoSucursal===suc){c60CatalogoBodega=d.productos;p148BodegaFecha=Date.now();}
                 return d.productos;
             })();
             c62CatalogoPromesa=carga;
@@ -6100,20 +6101,20 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
 
         let promesaCatalogoPedido = null;
 
-        async function cargarCatalogoProductosPedido() {
+        async function cargarCatalogoProductosPedido(forzar=false) {
             await cargarImagenesProductosGlobal();
-            if (catalogoProductosPedido.length > 0) return Promise.resolve(catalogoProductosPedido);
+            if (!forzar && catalogoProductosPedido.length > 0) return Promise.resolve(catalogoProductosPedido);
             if (promesaCatalogoPedido) return promesaCatalogoPedido;
 
             const input = document.getElementById("buscadorProductoPedido");
             const valorAnterior = input ? input.placeholder : "";
+            if(forzar){catalogoProductosPedido=[];const results=document.getElementById("resultadosProductoPedido");if(results){results.innerHTML="";results.style.display="none";}const compra=document.getElementById("resultadosProductoCompra");if(compra)compra.innerHTML="";}
             if (input) input.placeholder = "Cargando productos...";
 
             const suc=localStorage.getItem('sucursal')||'';
-            promesaCatalogoPedido=fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(suc))
+            promesaCatalogoPedido=fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(suc)+'&_='+Date.now(),{cache:'no-store'})
                 .then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
                 .then(d=>{if(d.status!=='OK'||!Array.isArray(d.productos))throw Error('Catálogo Akasia no disponible');return d.productos;})
-                .catch(()=>fetch(URL_API+'?accion=verCatalogoProductos').then(r=>r.json()))
                 .then(data=>{
                     catalogoProductosPedido=(Array.isArray(data)?data:[]).map(item=>{
                         if(Array.isArray(item))return {codigo:String(item[0]??''),producto:String(item[1]??item[0]??''),uuid:''};
@@ -6187,19 +6188,22 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         function claveImagenProducto(nombre){
             return String(nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase();
         }
+        let p148FotosFecha=0;
         function cargarImagenesProductosGlobal(){
-            if(Object.keys(mapaImagenesProductosGlobal).length) return Promise.resolve(mapaImagenesProductosGlobal);
+            if(Object.keys(mapaImagenesProductosGlobal).length&&Date.now()-p148FotosFecha<60000) return Promise.resolve(mapaImagenesProductosGlobal);
             if(promesaImagenesProductosGlobal) return promesaImagenesProductosGlobal;
             promesaImagenesProductosGlobal=fetch(URL_API+'?accion=verCatalogoImagenes&_='+Date.now(),{cache:'no-store'})
               .then(r=>r.json()).then(data=>{
+                if(!Array.isArray(data)&&data.status!=="OK")throw Error(data.mensaje||"No se pudo cargar imágenes");
                 const arr=Array.isArray(data)?data:(Array.isArray(data.productos)?data.productos:[]);
+                const next={};
                 console.log('Catálogo global de imágenes cargado:',arr.length,'productos');
                 arr.forEach(x=>{
                     const nombre=Array.isArray(x)?x[0]:(x.producto||x.Producto||x.nombre||'');
                     const imagen=Array.isArray(x)?x[1]:(x.imagen||x.Imagen||x.url||'');
-                    if(nombre&&imagen) mapaImagenesProductosGlobal[claveImagenProducto(nombre)]=String(imagen).trim();
+                    if(nombre&&imagen) next[claveImagenProducto(nombre)]=String(imagen).trim();
                 });
-                return mapaImagenesProductosGlobal;
+                mapaImagenesProductosGlobal=next;p148FotosFecha=Date.now();return mapaImagenesProductosGlobal;
               }).catch(e=>{console.warn('No se pudo cargar catálogo de imágenes:',e);return mapaImagenesProductosGlobal;})
               .finally(()=>{promesaImagenesProductosGlobal=null;});
             return promesaImagenesProductosGlobal;
@@ -7151,7 +7155,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 const suc=orden.sucursal;
                 if(!m207Catalogos[suc]){
                     if(!m207Promesas[suc])m207Promesas[suc]=(async()=>{
-                        const r=await fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(suc));
+                        const r=await fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(suc)+'&_='+Date.now(),{cache:'no-store'});
                         const d=await r.json();if(!r.ok||!d||d.status!=='OK'||!Array.isArray(d.productos))throw Error(d?.mensaje||'No se pudo cargar el catálogo.');
                         return d.productos;
                     })();
@@ -12381,7 +12385,7 @@ async function c58ConfirmarActualizacion(){
 }
 let c48Cargas={},c48EstadoActual={nombres:[],sucursales:{}},c48Ocupado=false;
 function ca102DibujarEstado(){const e=document.getElementById('ca102Estado');if(!e)return;const d=c48EstadoActual.permanentes||{};e.replaceChildren();for(const s of ['MATRIZ','MINI']){const x=d[s],card=document.createElement('div'),h=document.createElement('strong'),n=document.createElement('div'),sub=document.createElement('small');h.textContent=s==='MATRIZ'?'Matriz':'Mini Súper';n.textContent=x?x.permanente+' productos':'Sin consultar';sub.textContent=x?(x.conflictos||0)+' conflictos · '+x.recuperados+' por verificar · Base: '+x.base:'';card.append(h,n,sub);e.append(card);}}
-function ca102LimpiarCache(){if(typeof ci94Cache!=='undefined')ci94Cache.clear();if(typeof ci97Hist!=='undefined'){ci97Hist.suc='';ci97Hist.page=0;}}
+function ca102LimpiarCache(){catalogoProductosPedido=[];c60CatalogoBodega=[];m200Catalogos={};p148BodegaFecha=0;p148FotosFecha=0;if(typeof ci94Cache!=='undefined')ci94Cache.clear();if(typeof ci97Hist!=='undefined'){ci97Hist.suc='';ci97Hist.page=0;}}
 async function ca102Recuperar(suc){if(c48Ocupado)return;if(!confirm('¿Preparar el catálogo permanente de '+suc+'? No se modificarán las existencias ni la base de cuadre. Los datos históricos deberán actualizarse antes de exportar.'))return;c48Ocupado=true;try{c48Mensaje('Recuperando catálogo…');const r=await c48Post('ca102Recuperar',{sucursal:suc});ca102LimpiarCache();c48EstadoActual=await c48GetEstado();ca102DibujarEstado();c48Mensaje(r.yaExiste?'El catálogo permanente ya existe. No se modificó.':'Catálogo listo: '+r.estado.permanente+' productos. '+r.estado.recuperados+' de respaldo por actualizar.'+(r.conflictos?.length?' Conflictos excluidos: '+r.conflictos.join(', '):''));}catch(e){c48Mensaje(e.message,true);}finally{c48Ocupado=false;}}
 function c48Mensaje(m,err){const e=document.getElementById('c48Estado');if(e){e.textContent=m;e.style.color=err?'#be273f':'#28608b';}}
 async function c48GetEstado(){
@@ -12819,6 +12823,10 @@ setInterval(()=>{
      dia===6?[['apertura','☀️ Apertura (7-4)'],['intermedio','🕘 Intermedio (9-6)'],['cierre','🌙 Cierre (1-9)']]:
      [['apertura','☀️ Apertura (8-5)'],['cierre','🌙 Cierre (1-9)']];
    if(normalizarEmpleado(suc)==='bodega'&&dia!==0)turnos.push(['bodega_11_19','📦 Bodega (11-7)']);
+   const area=normalizarEmpleado(suc);
+   if(area==='mini super'&&dia>=1&&dia<=5)turnos.unshift(['medio_turno','Medio turno (7-1)']);
+   if((area==='mini super'||area==='tienda online shop')&&dia===6)turnos.push(['doble','Turno doble (7-9)']);
+   if(area==='despacho'||area==='vendedor de ruta')turnos=[['flexible','Jornada flexible']];
    const anterior=sel.value;sel.replaceChildren();
    turnos.forEach(([valor,texto])=>sel.add(new Option(texto,valor)));
    if(turnos.some(([id])=>id===anterior))sel.value=anterior;
@@ -13068,7 +13076,7 @@ setInterval(()=>{
  }
  async function m200PostAdmin(obj){return m200Post({...m200CredencialesAdmin(),...obj});}
  async function m200CargarCatalogo(sucursal){
-   const key=normalizarEmpleado(sucursal);if(m200Catalogos[key])return m200Catalogos[key];
+   const key=normalizarEmpleado(sucursal);
    const r=await fetch(URL_API+'?accion=c60CatalogoPedidos&sucursal='+encodeURIComponent(sucursal)+'&_='+Date.now(),{cache:'no-store'});
    if(!r.ok)throw Error('Catálogo Akasia no disponible.');
    const d=await r.json();if(d.status!=='OK'||!Array.isArray(d.productos))throw Error(d.mensaje||'Catálogo Akasia incorrecto.');
@@ -14593,7 +14601,7 @@ function a280Render(){
   const completed=rows.filter(x=>!!x.salida);
   const punctual=rows.length?Math.round((rows.length-late.length)/rows.length*100):0;
   const aviso=document.getElementById('a280AvisoRango');
-  if(aviso)aviso.textContent=p.start>p.end?'La fecha inicial no puede superar a la fecha final.':all.length>=250?'⚠️ El servidor entrega un máximo de 250 jornadas recientes; las cifras de períodos extensos pueden estar incompletas.':'Gráficos basados en las entradas registradas. No se consideran ausencias los días sin marcas.';
+  if(aviso)aviso.textContent=p.start>p.end?'La fecha inicial no puede superar a la fecha final.':'Gráficos basados en las entradas registradas. No se consideran ausencias los días sin marcas.';
   document.getElementById('a280Metrics').innerHTML=[
     a280Metric('Jornadas registradas',rows.length,completed.length+' con salida','◷'),
     a280Metric('Puntualidad',punctual+'%',late.length+' entradas tarde','◎'),
@@ -14646,13 +14654,32 @@ function a280Team(group){
  if(!group.length){el.innerHTML='<p class="a280-empty">No hay colaboradores en este período.</p>';return;}
  el.innerHTML=`<div class="a280-table-wrap"><table class="a280-table"><thead><tr><th>Empleado</th><th>Jornadas</th><th>Tardanzas</th><th>Pendientes</th><th>Aprobadas</th><th></th></tr></thead><tbody>${group.map(y=>`<tr><td><b>${a280Escape(y.name)}</b><div class="a280-muted">${[...y.areas].map(a280Escape).join(' · ')}</div></td><td>${y.total}</td><td>${y.late?`${y.late} (${y.lateMin} min)${y.lateMin>480?' ⚠️ Revisar turno':''}`:'—'}</td><td>${y.pending+y.noExit?`<span class="a280-pill warn">${y.pending+y.noExit}</span>`:'—'}</td><td><span class="a280-pill">${y.approved}</span></td><td><button type="button" class="a280-inline-btn" data-a280-emp="${a280Escape(y.name)}">Ver</button></td></tr>`).join('')}</tbody></table></div>`;
 }
+function a149Periodo(tipo){
+ const hoy=a215Hoy(),d=a280Date(hoy);let desde=hoy,hasta=hoy;
+ if(tipo==='ayer')desde=hasta=a280Shift(hoy,-1);
+ if(tipo==='semana')desde=a280Shift(hoy,-((d.getUTCDay()+6)%7));
+ if(tipo==='quincena')desde=hoy.slice(0,8)+(d.getUTCDate()<=15?'01':'16');
+ if(tipo==='mes')desde=hoy.slice(0,8)+'01';
+ document.getElementById('a280Desde').value=desde;document.getElementById('a280Hasta').value=hasta;a280Render();
+}
+function a149FilasPago(){return a280Filtered().filter(x=>!!x.entrada);}
+function a149Importe(x){return x.pago?Number(x.pago.monto):x.pagoBase==null?null:Number(x.pagoBase);}
 function a280Payroll(group){
  const el=document.getElementById('a280Planilla'),head=document.getElementById('a280PayHeader');if(!el||!head)return;
- const total=group.reduce((n,y)=>n+a280MoneyBase(y),0),confirmed=group.reduce((n,y)=>n+y.approved,0),unapproved=group.reduce((n,y)=>n+y.pending+y.noExit,0);
- head.innerHTML=`<div class="a280-pay-card"><span>Pago base estimado</span><strong>${a280Money(total)}</strong></div><div class="a280-pay-card"><span>Jornadas aprobadas</span><strong>${confirmed}</strong></div><div class="a280-pay-card"><span>Sin liquidar</span><strong>${unapproved}</strong></div>`;
- if(!group.length){el.innerHTML='<p class="a280-empty">No hay datos para elaborar un borrador.</p>';return;}
- el.innerHTML=`<div class="a280-table-wrap"><table class="a280-table"><thead><tr><th>Empleado</th><th>Tarifa diaria</th><th>Aprobadas</th><th>Días equivalentes*</th><th>Extras autorizadas</th><th>Base estimada</th></tr></thead><tbody>${group.map(y=>{
- const role=a280Role(y);return `<tr><td><b>${a280Escape(y.name)}</b><div class="a280-muted">${y.pending} sin revisar · ${y.noExit} sin salida</div></td><td><select aria-label="Tarifa de ${a280Escape(y.name)}" data-a280-rate="${a280Escape(y.key)}" onchange="a280RateChange(this)"><option value="" ${!role?'selected':''}>Asignar tarifa</option><option value="tienda" ${role==='tienda'?'selected':''}>Tienda · $12/día</option><option value="vendedor" ${role==='vendedor'?'selected':''}>Vendedor · $25/día</option><option value="ayudante" ${role==='ayudante'?'selected':''}>Ayudante · $10/día</option></select></td><td>${y.approved}</td><td>${y.equiv.toFixed(2)}</td><td>${Math.floor(y.extra/60)} h ${Math.round(y.extra%60)} min</td><td><b>${role?a280Money(a280MoneyBase(y)):'Por asignar'}</b></td></tr>`;}).join('')}</tbody></table></div><div class="a280-muted" style="margin-top:9px">* Una jornada EFECTIVA se estima proporcionalmente según minutos reconocidos por administración; no implica un descuento automático ni autorización de pago.</div>`;
+ const rows=a149FilasPago(),sum=rr=>rr.reduce((n,x)=>n+(a149Importe(x)||0),0),total=sum(rows),pagado=sum(rows.filter(x=>x.pago));
+ head.innerHTML=`<div class="a280-pay-card"><span>Total base</span><strong>${a280Money(total)}</strong></div><div class="a280-pay-card"><span>Pago registrado</span><strong>${a280Money(pagado)}</strong></div><div class="a280-pay-card"><span>Por pagar / revisar</span><strong>${a280Money(total-pagado)}</strong></div>`;
+ if(!rows.length){el.innerHTML='<p class="a280-empty">No hay entradas registradas en este período.</p>';return;}
+ const areas=[...new Set(rows.map(x=>x.sucursal))],emp=[...new Set(rows.map(x=>x.empleado))];
+ const resumo=(titulo,keys,field)=>`<details style="margin:8px 0"><summary>${titulo}</summary>${keys.map(k=>`<div style="display:flex;justify-content:space-between;padding:7px 4px"><span>${a280Escape(k)}</span><b>${a280Money(sum(rows.filter(x=>x[field]===k)))}</b></div>`).join('')}</details>`;
+ const dias=[...new Set(rows.map(x=>x.fecha))].sort().reverse();
+ el.innerHTML=resumo('Totales por sucursal',areas,'sucursal')+resumo('Totales por colaborador',emp,'empleado')+dias.map(d=>{const rr=rows.filter(x=>x.fecha===d);return `<section style="margin:12px 0"><h4 style="display:flex;justify-content:space-between;gap:8px"><span>${a280Escape(d)}</span><b>${a280Money(sum(rr))}</b></h4>${rr.map(x=>{const i=rows.indexOf(x),importe=a149Importe(x),estado=x.pago?'Pagado':x.reglaPago!=='149'?'Registro anterior · revisar pago':!x.salida?(a280Status(x)==='SIN_SALIDA'?'Salida sin registrar · estimado':'Turno abierto · estimado'):['COMPLETA','EFECTIVA'].includes(x.revision?.decision)?'Jornada revisada':'Pendiente de revisión';return `<div class="a280-attention" style="align-items:flex-start"><div class="a280-attention-copy"><b>${a280Escape(x.empleado)}</b><small>${a280Escape(x.sucursal)} · ${a280Escape(x.flexible?'Flexible':x.turno)}</small><small>Entrada ${a280Escape(a215HoraAmPm(x.entrada))} · Salida ${a280Escape(a215HoraAmPm(x.salida))}</small><small>${a280Escape(estado)}</small>${x.pago?`<small>Registrado: ${a280Escape(x.pago.fecha)}</small>`:''}</div><div style="text-align:right"><b>${importe===null?'Por revisar':a280Money(importe)}</b>${x.reglaPago==='149'&&importe!==null?`<button type="button" class="a280-inline-btn" data-a149-idx="${i}">${x.pago?'Anular registro':'Registrar pago'}</button>`:''}</div></div>`;}).join('')}</section>`;}).join('');
+ el.querySelectorAll('[data-a149-idx]').forEach(b=>b.onclick=()=>a149RegistrarPago(rows[Number(b.dataset.a149Idx)],b));
+}
+async function a149RegistrarPago(x,b){
+ if(!x)return;const estado=x.pago?'ANULADO':'PAGADO';let nota='';
+ if(x.pago){nota=prompt('Motivo para anular el registro de pago (no revierte dinero):')||'';if(!nota.trim())return;}
+ else if(!confirm('¿Confirmas que ya pagaste '+a280Money(x.pagoBase)+' a '+x.empleado+' por '+x.fecha+'? Solo se registra el pago base.'))return;
+ b.disabled=true;try{await a196PostAdmin('a149Pago',{key:x.key,estado,monto:x.pagoBase,nota});await a196CargarAdmin();}catch(e){alert(e.message);}finally{b.disabled=false;}
 }
 function a280RateChange(el){
  const key=el.getAttribute('data-a280-rate');if(!key)return;
@@ -14662,7 +14689,8 @@ function a280RateChange(el){
 }
 function a280Tab(tab){
  if(!['resumen','equipo','planilla'].includes(tab))return;
- a280CurrentTab=tab;
+ const previo=a280CurrentTab;a280CurrentTab=tab;
+ if(tab==='planilla'&&previo!=='planilla')a149Periodo('hoy');
  for(const id of ['resumen','equipo','planilla']){
   const section=document.getElementById('a280View'+id[0].toUpperCase()+id.slice(1));if(section)section.hidden=(id!==tab);
  }
@@ -14697,15 +14725,10 @@ function a280VerEmpleado(name){a281AbrirDrawer(name,'TODOS');}
 function a281AbrirGeneral(estado){a281AbrirDrawer('',estado||'TODOS');}
 function a280CSVCell(v){const s=String(v??''); const safe=/^[=+@\-\t\r]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';}
 function a280Exportar(){
- const group=a280Grouped(a280Filtered()),p=a280Period();
- const head=['Empleado','Sucursal(s)','Tarifa','Tarifa diaria USD','Jornadas aprobadas','Días equivalentes','Extra autorizado min','Pendientes revisión','Sin salida','Base estimada USD','Observación'];
- const rows=group.map(y=>{
-   const role=a280Role(y);return [y.name,[...y.areas].join(' / '),role||'SIN ASIGNAR',role?a280Days[role]:'',y.approved,y.equiv.toFixed(2),y.extra,y.pending,y.noExit,role?a280MoneyBase(y).toFixed(2):'', 'BORRADOR. Sin extras, descansos, recargos ni descuentos legales'];
- });
+ const p=a280Period(),head=['Fecha','Empleado','Sucursal','Turno','Entrada','Salida real','Estado revisión','Pago base USD','Pago registrado USD','Fecha pago','Observación'];
+ const rows=a149FilasPago().map(x=>[x.fecha,x.empleado,x.sucursal,x.turno,x.entrada,x.salida,x.revision?.decision||'PENDIENTE',a149Importe(x)??'',x.pago?.monto??'',x.pago?.fecha||'',x.reglaPago!=='149'?'Registro anterior':!x.salida?'Salida sin registrar · estimado':'Base sin recargos ni prestaciones']);
  const csv='\uFEFF'+[head,...rows].map(row=>row.map(a280CSVCell).join(';')).join('\r\n');
- const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=`OnlineShop_Asistencia_BORRADOR_${p.start}_${p.end}.csv`;
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`OnlineShop_PagosBase_${p.start}_${p.end}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);
 }
 function a280Init(){
  if(!document.getElementById('a280App'))return;
