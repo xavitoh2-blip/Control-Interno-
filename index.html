@@ -2545,7 +2545,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.149</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.150</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -2598,10 +2598,12 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             </div>
         </div>
 
+        <div id="mr150ModuloEquipo" class="card modulo-pantalla mr150-panel" style="display:none"><button class="btn-volver" onclick="volverMenuPrincipal()">← Volver</button><h3>Metas de mi equipo</h3><small>Avances y objetivos, sin datos monetarios.</small><div id="mr150EquipoContenido"></div><button class="mr150-alt" onclick="mr150AbrirEquipo()">Actualizar</button></div>
         <div id="menuPrincipalModulos" class="card">
             <h3 style="text-align:center;">Menú principal</h3>
             <div class="menu-grid">
                 <button class="menu-modulo" onclick="abrirModulo('asistencia')"><span>📍</span>Asistencia</button>
+                <button id="mr150MenuEquipo" class="menu-modulo" onclick="abrirModulo('mr150Equipo')" style="display:none"><span>🎯</span><b>Metas de mi equipo</b></button>
                 <button id="n188BotonMisTareas" class="menu-modulo" onclick="abrirModulo('n188')"><span>🔔</span><b>Mis Tareas</b></button>
                 <button class="menu-modulo" onclick="abrirModulo('inventario')"><span>📦</span>Inventario</button>
                 <button id="btnMenuPedidos" class="menu-modulo" onclick="abrirModulo('pedidos')"><span>🛍️</span><b id="textoMenuPedidos">Hacer Pedido</b></button>
@@ -3086,6 +3088,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             <button onclick="cerrarSupervisor()" style="background:#7a858e;padding:8px 12px;font-size:12px;width:auto;">Cerrar</button>
         </div>
 
+        <div id="mr150ModuloAdmin" class="admin-modulo mr150-panel" style="display:none"><button class="btn-volver" onclick="volverMenuAdmin()">← Volver</button><h3>Metas y rendimiento</h3><small>Información privada de Administración</small><div id="mr150AdminMsg" class="mr150-msg" role="status"></div><div id="mr150AdminContenido"></div></div>
         <div id="menuAdmin" style="margin-top:18px;">
             <p style="font-size:12px;color:#666;text-align:center;">Selecciona el módulo que deseas administrar.</p>
             <button id="a217MenuAlertasSalida" type="button" class="a217-alerta-salida" style="display:none;width:100%;text-align:left" onclick="abrirModuloAdmin('asistencia');a217VerPendientesSalida()">
@@ -3093,6 +3096,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
               <span style="font-size:12px">Toca para revisar quién olvidó marcar su salida.</span>
             </button>
             <div class="menu-grid">
+                <button class="menu-modulo" onclick="abrirModuloAdmin('mr150')"><span>🎯</span><b>Metas y rendimiento</b></button>
                 <button class="menu-modulo" onclick="abrirModuloAdmin('resumen')"><span>📊</span>Resumen</button>
                 <button class="menu-modulo" onclick="abrirModuloAdmin('asistencia')"><span>👥</span>Asistencia</button>
                 <button class="menu-modulo" onclick="abrirModuloAdmin('prepararProductos')"><span>📦</span>Inventario</button>
@@ -4148,6 +4152,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
                 const bc = document.getElementById("btnMenuCompras"); if (bc) bc.style.display = "none";
                 const bfd = document.getElementById("btnMenuFaltantesDia"); if (bfd) bfd.style.display = "none";
             }
+            const mr150Menu=document.getElementById("mr150MenuEquipo");if(mr150Menu)mr150Menu.style.display=normalizarEmpleado(localStorage.getItem("usuario"))!=="admin"?"flex":"none";
             const tareasN188=document.getElementById("n188BotonMisTareas");
             if(tareasN188)tareasN188.style.display="flex";
             if(normalizarEmpleado(localStorage.getItem('usuario'))==='admin'){
@@ -4248,13 +4253,16 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             window.scrollTo(0,0);
         }
         function abrirModulo(nombre) {
+            mr150Limpiar();document.getElementById("mr150ModuloEquipo").style.display="none";
             c238DesactivarBarra();
             if(nombre==='m200Admin'){alert('Control de Mercadería ahora está dentro del Panel Administrativo.');return;}
             if (n189DebeBloquear(nombre)) return;
             if(!['catalogoRuta','n188','m200Directa','preventa270'].includes(nombre)) cargarImagenesProductosGlobal().then(()=>setTimeout(refrescarVistasConImagenes,0));
             document.getElementById("menuPrincipalModulos").style.display = "none";
             ["moduloAsistencia","moduloTareas","n188MisTareas","moduloInventario","moduloPedidos","moduloRecepcion","moduloGondolas","moduloCompras","moduloFaltantesDia","moduloRuta","moduloFaltantesKardex","moduloPrepararDespacho","moduloCatalogoRuta","moduloConteosAsignados","moduloCuentasCobros","moduloCajaRuta230","m200ModuloAdmin","m200ModuloDirecta","moduloPreventa270"].forEach(id => document.getElementById(id).style.display = "none");
-            if(nombre==='preventa270'){
+            if(nombre==='mr150Equipo'){
+                document.getElementById('mr150ModuloEquipo').style.display='block';mr150AbrirEquipo();
+            }else if(nombre==='preventa270'){
                 if(normalizarEmpleado(localStorage.getItem('sucursal'))!=='vendedor de ruta')return volverMenuPrincipal();
                 document.getElementById('moduloPreventa270').style.display='block';pv270Abrir(false);
             }else if(nombre==='m200Directa'){
@@ -4338,6 +4346,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         }
 
         function volverMenuPrincipal() {
+            mr150Limpiar();document.getElementById("mr150ModuloEquipo").style.display="none";
             c238DesactivarBarra();
             ["moduloAsistencia","moduloTareas","n188MisTareas","moduloInventario","moduloPedidos","moduloRecepcion","moduloGondolas","moduloCompras","moduloFaltantesDia","moduloRuta","moduloFaltantesKardex","moduloPrepararDespacho","moduloConteosAsignados","moduloCuentasCobros","moduloCajaRuta230","m200ModuloAdmin","m200ModuloDirecta","moduloPreventa270"].forEach(id => document.getElementById(id).style.display = "none");
             document.getElementById("menuPrincipalModulos").style.display = "block";
@@ -4688,6 +4697,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         }
 
         async function cerrarSesion() {
+            mr150Limpiar();
             // La sesion local se cierra de inmediato. El aviso de sucursal se
             // elimina de OneSignal antes de recargar, sin requerir otro permiso.
             const a197Token=sessionStorage.getItem('a197TokenAdmin');
@@ -8193,12 +8203,14 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         async function cambiarEstadoCatalogoRuta(fila,campo,valor){try{const p=new URLSearchParams();p.append('accion','ActualizarCatalogoRuta');p.append('fila',fila);p.append('campo',campo);p.append('valor',valor?'SI':'NO');const r=await fetch(URL_API,{method:'POST',body:p}),d=await r.json();if(d.status!=='OK')throw Error(d.mensaje||'Error');const x=adminCatalogoRuta.find(z=>Number(z.fila)===Number(fila));if(x)x[campo]=valor;renderAdminCatalogoRuta();}catch(e){alert('No se pudo actualizar el producto.');}}
 
         function abrirModuloAdmin(modulo) {
+            mr150Limpiar();
             if(typeof m214Restaurar==='function')m214Restaurar();
             document.getElementById("menuAdmin").style.display = "none";
             document.querySelectorAll(".admin-modulo").forEach(el => el.style.display = "none");
-            const mapa = {resumen:"adminResumen", asistencia:"adminAsistencia", inventario:"adminInventario", tareas:"adminTareas", n188:"n188AdminTareas", pedidos:"adminPedidos", mercaderia:"m200ModuloAdmin", compras:"adminCompras", gondolas:"adminGondolas", imagenes:"adminImagenes", catalogoRuta:"adminCatalogoRuta",ci90:"adminControlInventario",prepararProductos:"adminPrepararProductos",conteosAsignados:"adminConteosAsignados",cuadreMatriz:"adminCuadreMatriz",exportarSucursales:"adminExportarSucursales",mercaderiaNueva:"adminMercaderiaNueva",catalogoAkasia:"adminAkasiaCatalogo",logistica:"adminControlLogistico",creditos:"adminCreditos",rutacaja:"adminRutaCaja230",preventa270:"adminPreventa270"};
+            const mapa = {mr150:"mr150ModuloAdmin",resumen:"adminResumen", asistencia:"adminAsistencia", inventario:"adminInventario", tareas:"adminTareas", n188:"n188AdminTareas", pedidos:"adminPedidos", mercaderia:"m200ModuloAdmin", compras:"adminCompras", gondolas:"adminGondolas", imagenes:"adminImagenes", catalogoRuta:"adminCatalogoRuta",ci90:"adminControlInventario",prepararProductos:"adminPrepararProductos",conteosAsignados:"adminConteosAsignados",cuadreMatriz:"adminCuadreMatriz",exportarSucursales:"adminExportarSucursales",mercaderiaNueva:"adminMercaderiaNueva",catalogoAkasia:"adminAkasiaCatalogo",logistica:"adminControlLogistico",creditos:"adminCreditos",rutacaja:"adminRutaCaja230",preventa270:"adminPreventa270"};
             const destino = document.getElementById(mapa[modulo]);
             if (destino) destino.style.display = "block";
+            if (modulo === "mr150") mr150AbrirAdmin();
             if (modulo === "compras") cargarGestionComprasAdmin();
             if (modulo === "gondolas") iniciarAdminGondolas();
             if (modulo === "imagenes") iniciarAdminImagenes();
@@ -8223,6 +8235,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         }
 
         function volverMenuAdmin() {
+            mr150Limpiar();
             if(typeof m214Restaurar==='function')m214Restaurar();
             const rg=document.getElementById("adminGondolaResultados");
             if(rg){rg.innerHTML="";rg.style.display="none";}
@@ -16260,5 +16273,32 @@ function p145Pintar(){for(const s of ['MATRIZ','MINI']){let x=p145Sel[s],el=docu
 async function p145Buscar(s){if(p145Busy)return;let seq=p145Seq,req=++p145SearchSeq[s],q=document.getElementById('p145Q'+s).value.trim(),root=document.getElementById('p145List'+s);p145Sel[s]=null;p145Pintar();root.textContent='Buscando…';try{let d=await m200PostAdmin({accion:'p145BuscarRelacion',inventario:s,buscar:q});if(seq!==p145Seq||req!==p145SearchSeq[s])return;root.replaceChildren();if(!d.productos.length){root.textContent='No hay fichas válidas. Prueba otro nombre o código.';return;}for(const x of d.productos){let b=document.createElement('button');b.type='button';b.className='p145-result';let name=document.createElement('strong'),note=document.createElement('small');name.textContent=x.nombre;note.textContent='Código: '+x.codigo+(x.cuadrado?' · Cuadrado':'')+(x.relacionada?' · Ya relacionado':'');b.append(name,note);b.onclick=()=>{if(p145Busy)return;p145Sel[s]=x;p145Pintar();root.replaceChildren();};root.append(b);}if(d.total>d.productos.length){let n=document.createElement('small');n.textContent='Acota la búsqueda: '+d.total+' coincidencias.';root.append(n);}}catch(e){if(seq===p145Seq&&req===p145SearchSeq[s])root.textContent=e.message;}}
 async function p145Guardar(quitar){let a=p145Sel.MATRIZ,b=p145Sel.MINI;if(p145Busy||!a||!b)return;if(!confirm((quitar?'¿Quitar la relación entre ':'¿Confirmas que son el mismo producto y presentación?\n')+a.nombre+' ('+a.codigo+')\n'+b.nombre+' ('+b.codigo+')'))return;p145Busy=true;p145Pintar();let msg=document.getElementById('p145Msg');msg.textContent='Guardando…';try{const d=await m200PostAdmin({accion:quitar?'p145QuitarRelacion':'p145GuardarRelacion',matriz:a.uuid,mini:b.uuid,globalMatriz:a.global,globalMini:b.global,confirmado:'SI'});p145Busy=false;p145Cerrar();p138Cargar(p138Pagina);}catch(e){msg.textContent=e.message;}finally{p145Busy=false;p145Pintar();}}
 </script>
+<style>
+.mr150-panel{text-align:left;color:#172033}.mr150-panel h3{font-size:21px;border:0;margin:0 0 5px}.mr150-panel h4{margin:15px 0 6px}.mr150-panel small{color:#62748a;display:block;line-height:1.4}.mr150-box{background:#fff;border:1px solid #e1e9f4;border-radius:17px;padding:13px;margin:9px 0}.mr150-flex{display:flex;justify-content:space-between;gap:8px;align-items:center}.mr150-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mr150-kpi{font-size:23px;font-weight:850;color:#174c88}.mr150-track{height:10px;background:#e8eef5;border-radius:20px;overflow:hidden;margin:8px 0}.mr150-track i{display:block;height:100%;background:#087cff;border-radius:20px}.mr150-muted{font-size:12px;color:#617287}.mr150-panel label{display:block;font-size:12px;font-weight:700;margin-top:5px}.mr150-panel select,.mr150-panel input{min-width:0}.mr150-panel button.mr150-alt{background:#eaf1fa!important;color:#24578e!important;box-shadow:none}.mr150-panel [hidden]{display:none!important}.mr150-panel details summary{cursor:pointer;font-weight:750;padding:4px}.mr150-panel table{font-size:12px}.mr150-panel td,.mr150-panel th{padding:6px 3px}.mr150-scroll{overflow-x:auto}.mr150-msg{font-size:12px;min-height:18px;color:#31577e;margin:6px 0}.mr150-actions{display:flex;gap:7px;flex-wrap:wrap}.mr150-actions button{flex:1;min-width:120px}.mr150-barlabel{font-size:12px;margin-top:7px}.mr150-barlabel span{float:right}.mr150-ref{background:#f0f6ff;border:1px solid #d6e5f8}.mr150-panel button:disabled{opacity:.65}
+</style>
+<script>
+// v1.7.150. No se persisten importes privados en localStorage ni en el HTML.
+const mr150Nombres={TIENDA:'Tienda Matriz',RUTA:'Ruta y despacho',MINI:'Mini Súper'};
+let mr150Datos=null,mr150Req=0,mr150Busy=false;
+function mr150El(id){return document.getElementById(id);}
+function mr150Din(v){return Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});}
+function mr150Hoy(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').reduce((o,x)=>(o[x.type]=x.value,o),{});}
+function mr150FechaHoy(){let p=mr150Hoy();return p.year+'-'+p.month+'-'+p.day;}
+function mr150Opciones(){return Object.entries(mr150Nombres).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');}
+function mr150Texto(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function mr150Bar(p){return `<div class="mr150-track"><i style="width:${Math.max(0,Math.min(100,Number(p)||0))}%"></i></div>`;}
+function mr150Periodo(m){return m.desde+' al '+m.hasta;}
+function mr150Card(m,admin){let a=m.avance===null?'—':m.avance+'%',r=m.ritmo===null?'Sin datos':m.ritmo+'% del ritmo objetivo';return `<div class="mr150-box"><div class="mr150-flex"><strong>${mr150Nombres[m.area]}</strong><span class="mr150-kpi">${a}</span></div><small>Meta: +${m.crecimiento}% · ${m.diasRegistrados}/${m.dias} días registrados</small>${mr150Bar(m.avance)}<small>${m.parcial?'Intervalo corta un acumulado: no comparable':m.diasRegistrados===0?'Aún no hay resultados':r}</small>${admin?`<div class="mr150-grid" style="margin-top:10px"><div><small>Ganancia registrada</small><strong>${mr150Din(m.ganancia)}</strong></div><div><small>Meta del período</small><strong>${mr150Din(m.objetivo)}</strong></div></div><small>Base: ${mr150Din(m.base)} · ${mr150Texto(m.baseDesde)} al ${mr150Texto(m.baseHasta)}</small>`:''}</div>`;}
+function mr150Limpiar(){mr150Req++;mr150Datos=null;mr150Busy=false;let el=mr150El('mr150AdminContenido');if(el)el.replaceChildren();let a=mr150El('mr150AdminMsg');if(a)a.textContent='';let e=mr150El('mr150EquipoContenido');if(e)e.replaceChildren();}
+async function mr150AbrirAdmin(){mr150Limpiar();let root=mr150El('mr150AdminContenido');root.textContent='Cargando…';let seq=mr150Req;try{let d=await m200PostAdmin({accion:'mr150Listar'});if(seq!==mr150Req)return;mr150Datos=d;mr150PintarAdmin();}catch(e){if(seq===mr150Req)root.textContent=e.message;}}
+function mr150PintarAdmin(){let root=mr150El('mr150AdminContenido'),d=mr150Datos;if(!d)return;let periods=[...new Set(d.metas.map(mr150Periodo))].sort().reverse();let old=mr150El('mr150PeriodoSelect')?.value;let today=mr150FechaHoy();root.innerHTML=`<div class="mr150-box mr150-ref"><strong>Referencia inicial</strong><small>Carga los resultados reales del 1 al 15 de diciembre de 2026 y las metas 10%, 15%, 20%. No duplica registros existentes.</small><button type="button" class="mr150-alt" onclick="mr150Inicializar()">Cargar referencia de diciembre</button></div><div class="mr150-box"><label>Período de metas</label><select id="mr150PeriodoSelect" onchange="mr150PintarPeriodo()">${periods.map(p=>`<option>${mr150Texto(p)}</option>`).join('')}</select><div id="mr150PeriodoCards"></div><div id="mr150Comparacion"></div></div><details class="mr150-box"><summary>Registrar o corregir ganancia diaria</summary><label>Fecha</label><input id="mr150Fecha" type="date" max="${today}" value="${today}"><label>Área</label><select id="mr150Area">${mr150Opciones()}</select><label>Ganancia bruta (USD)</label><input id="mr150Monto" type="number" step="0.01" placeholder="0.00"><small>Una cifra por área y fecha; si ya existe se reemplaza, no se suma. El acumulado del 1 al 13 no se divide.</small><button type="button" onclick="mr150GuardarDia()">Guardar resultado</button></details><details class="mr150-box"><summary>Configurar meta</summary><label>Área</label><select id="mr150MetaArea">${mr150Opciones()}</select><div class="mr150-grid"><div><label>Desde</label><input type="date" id="mr150Desde" value="2026-12-16"></div><div><label>Hasta</label><input type="date" id="mr150Hasta" value="2026-12-31"></div><div><label>Referencia desde</label><input type="date" id="mr150BaseDesde" value="2026-12-01"></div><div><label>Referencia hasta</label><input type="date" id="mr150BaseHasta" value="2026-12-15"></div></div><label>Crecimiento (%)</label><input type="number" id="mr150Crecimiento" min="0" max="500" step="0.1" value="10"><small>La referencia debe tener todos sus días registrados. Comparamos promedios por día calendario.</small><button type="button" onclick="mr150GuardarMeta()">Guardar meta</button></details><details class="mr150-box"><summary>Historial de resultados</summary><div class="mr150-scroll"><table><thead><tr><th>Fecha / período</th><th>Área</th><th>Ganancia</th></tr></thead><tbody>${d.registros.slice().sort((a,b)=>b.desde.localeCompare(a.desde)).map(r=>`<tr><td>${mr150Texto(r.desde===r.hasta?r.desde:r.desde+' / '+r.hasta)}</td><td>${mr150Nombres[r.area]||'Área'}</td><td>${mr150Din(r.monto)}</td></tr>`).join('')}</tbody></table></div></details>`;if(old&&periods.includes(old))mr150El('mr150PeriodoSelect').value=old;mr150PintarPeriodo();}
+function mr150PintarPeriodo(){let p=mr150El('mr150PeriodoSelect').value,ms=mr150Datos.metas.filter(m=>mr150Periodo(m)===p);mr150El('mr150PeriodoCards').innerHTML=ms.length?ms.map(m=>mr150Card(m,true)).join(''):'<small>Todavía no hay metas. Carga la referencia o crea una.</small>';let max=Math.max(1,...ms.map(m=>Math.max(m.objetivo,m.ganancia)));mr150El('mr150Comparacion').innerHTML=ms.length?'<h4>Ganancia vs. objetivo</h4>'+ms.map(m=>`<div class="mr150-barlabel">${mr150Nombres[m.area]} · Real <span>${mr150Din(m.ganancia)}</span></div>${mr150Bar(m.ganancia/max*100)}<div class="mr150-barlabel">Objetivo <span>${mr150Din(m.objetivo)}</span></div><div class="mr150-track"><i style="background:#8da8c7;width:${m.objetivo/max*100}%"></i></div>`).join(''):'';}
+async function mr150Guardar(p){if(mr150Busy)return;let msg=mr150El('mr150AdminMsg'),seq=mr150Req;mr150Busy=true;msg.textContent='Guardando…';try{await m200PostAdmin(p);if(seq!==mr150Req)return;let d=await m200PostAdmin({accion:'mr150Listar'});if(seq!==mr150Req)return;mr150Datos=d;mr150PintarAdmin();msg.textContent='Guardado correctamente.';}catch(e){if(seq===mr150Req)msg.textContent=e.message;}finally{if(seq===mr150Req)mr150Busy=false;}}
+function mr150Inicializar(){if(confirm('¿Cargar la referencia histórica y las metas iniciales? No se reemplazarán registros corregidos.'))mr150Guardar({accion:'mr150Inicializar'});}
+function mr150GuardarDia(){let fecha=mr150El('mr150Fecha').value,area=mr150El('mr150Area').value,monto=mr150El('mr150Monto').value;if(!fecha||monto===''){mr150El('mr150AdminMsg').textContent='Completa fecha e importe.';return;}let previo=mr150Datos.registros.find(r=>r.area===area&&r.desde===fecha&&r.hasta===fecha);if(previo&&!confirm('¿Reemplazar el resultado anterior de '+mr150Din(previo.monto)+'?'))return;mr150Guardar({accion:'mr150GuardarResultado',fecha,area,monto});}
+function mr150GuardarMeta(){let p={accion:'mr150GuardarMeta',area:mr150El('mr150MetaArea').value,desde:mr150El('mr150Desde').value,hasta:mr150El('mr150Hasta').value,baseDesde:mr150El('mr150BaseDesde').value,baseHasta:mr150El('mr150BaseHasta').value,crecimiento:mr150El('mr150Crecimiento').value};if(mr150Datos.metas.some(m=>m.area===p.area&&m.desde===p.desde&&m.hasta===p.hasta)&&!confirm('¿Actualizar esta meta?'))return;mr150Guardar(p);}
+async function mr150AbrirEquipo(){mr150Limpiar();let seq=mr150Req,root=mr150El('mr150EquipoContenido');root.textContent='Cargando…';try{let d=await m200Post({accion:'mr150Equipo',empleado:localStorage.getItem('usuario')||'',sucursal:localStorage.getItem('sucursal')||''});if(seq!==mr150Req)return;if(d.operativo){root.innerHTML='<div class="mr150-box"><strong>Objetivos de Bodega</strong><small>Preparar pedidos a tiempo, reducir faltantes y mantener el inventario cuadrado. Medición automática pendiente.</small></div>';return;}let ms=d.metas.slice().sort((a,b)=>b.desde.localeCompare(a.desde));root.innerHTML=ms.length?ms.map(m=>`<small>${mr150Texto(mr150Periodo(m))}</small>${mr150Card(m,false)}`).join(''):'<small>No hay metas asignadas todavía.</small>'; }catch(e){if(seq===mr150Req)root.textContent=e.message;}}
+</script>
+
 </body>
 </html>
