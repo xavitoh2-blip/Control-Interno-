@@ -1,8 +1,10 @@
 <!-- Online Shop v1.6.57 BETA · Saldo no encontrado disponible para reasignación -->
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" translate="no" class="notranslate">
 <head>
     <meta charset="UTF-8">
+    <!-- v1.7.152: conservar nombres originales de productos, sucursales y estados. -->
+    <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Control Operativo - Online Shop</title>
 
@@ -2526,7 +2528,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
 #c227ListaClientes .c142-local:empty{display:none}
 </style>
 </head>
-<body>
+<body translate="no" class="notranslate">
 <div id="c42PortalPrueba" class="card" style="display:none;max-width:490px;text-align:left;">
   <h3>🧪 Conteos Asignados · Versión BETA</h3>
   <p style="font-size:12px;color:#65758a">Prueba privada: asignar productos, elegir empleado, registrar cantidades y revisar resultados.</p>
@@ -2545,7 +2547,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.151</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.152</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -9529,7 +9531,7 @@ async function verificarPassword() {
           const clienteFilas=Math.max(0,Math.ceil(String(cab.cliente||'').length/29)-1);
           const altura=Math.min(1500,Math.max(125,78+productos.length*9+faltantesProductos*6+nombreFilas*4+
             clienteFilas*4+(['CREDITO','MIXTO'].includes(estado)?27:0)+(estado==='MIXTO'?12:0)+(Math.abs(ajuste)>=0.01?6:0)));
-          return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+          return '<!doctype html><html lang="es" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">'+
             '<title>Ticket #'+seguro(ticket)+'</title><style>'+
             '@page{size:58mm '+altura+'mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}'+
             'body{font:10px/1.38 "Courier New",monospace;width:54mm;max-width:54mm;padding:2.5mm}h1{font-size:15px;text-align:center;margin:0 0 1mm}'+
