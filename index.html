@@ -2547,7 +2547,7 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
         <img src="logo online shop.png" alt="Logo Online Shop" onerror="this.style.display='none'">
     </div>
     <h2 id="tituloControlOperativo">Control Operativo</h2>
-    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.152</div>
+    <div id="versionSistema" style="font-size:12px;color:#7b8794;font-weight:700;margin-top:-8px;margin-bottom:14px;">Versión 1.7.154</div>
 
     <!-- INICIO DE SESIÓN -->
     <div id="pantallaLogin" class="card">
@@ -3211,6 +3211,12 @@ body.catalogo-cliente .cr-prod.destacado{box-shadow:0 7px 20px rgba(35,67,105,.0
             <div class="p138-period"><button onclick="p138Periodo('hoy')">Hoy</button><button onclick="p138Periodo('ayer')">Ayer</button><button onclick="p138Periodo('semana')">7 días</button><button onclick="p138Periodo('rango')">Fechas</button></div>
             <div id="p138Rango" class="p138-fields" hidden><label>Desde<input type="date" id="p138Desde"></label><label>Hasta<input type="date" id="p138Hasta"></label></div>
             <div class="p138-fields"><select id="p138Sucursal" onchange="p138Cargar(0)"><option value="">Ambas sucursales</option><option>Tienda Online Shop</option><option>Mini super</option></select><input id="p138Buscar" type="search" placeholder="Buscar producto…" onkeydown="if(event.key==='Enter')p138Cargar(0)"></div>
+            <div class="p153-toolbar">
+              <label for="p153Filtro">Traspaso en Akasia</label>
+              <select id="p153Filtro" onchange="p138Cargar(0)"><option value="TODOS">Todos</option><option value="PENDIENTES">Por traspasar</option><option value="TRASPASADOS">Ya traspasados</option></select>
+              <div id="p153Resumen" class="p153-summary" aria-live="polite" hidden></div>
+              <small>Marca el producto después de hacer el traspaso en Akasia. No modifica el inventario.</small>
+            </div>
             <button type="button" onclick="p138Cargar(0)">Consultar entregas</button><div id="p138Estado" role="status"></div><div id="p139CuadreAviso" class="p139-note" hidden></div><div id="p138Lista"></div>
             <div class="p138-fields"><button id="p138Prev" onclick="p138Cargar(p138Pagina-1)" disabled>Anterior</button><button id="p138Next" onclick="p138Cargar(p138Pagina+1)" disabled>Siguiente</button></div>
           </div><div id="m200AdminPedidos"></div>
@@ -15695,7 +15701,7 @@ function ci97AbrirControl(){const a=document.getElementById('ci97Fisicos'),b=doc
 function ci97PintarNav(root,active){if(!root)return;let nav=root.querySelector(':scope > .ci97-nav');if(!nav){nav=document.createElement('nav');nav.className='ci97-nav';nav.setAttribute('aria-label','Inventario');root.prepend(nav);}nav.innerHTML=[['productos','Productos','prepararProductos'],['conteos','Conteos','conteosAsignados'],['recepcion','Facturas','facturasGemini'],['cuadre','Cuadre','cuadreMatriz']].map(([k,n,r])=>`<button type="button" ${k===active?'aria-current="page"':''} onclick="abrirModuloAdmin('${r}')">${n}</button>`).join('');}
 function ci97Subnav(root,links){if(!root||root.querySelector(':scope > .ci97-subnav'))return;const nav=document.createElement('div');nav.className='ci97-subnav';nav.innerHTML=links.map(([label,action])=>`<button type="button" onclick="${action}">${label}</button>`).join('');root.querySelector(':scope > .ci97-nav')?.after(nav);}
 function ci97InitNav(){ci93Init();const sections=[['adminPrepararProductos','productos'],['adminConteosAsignados','conteos'],['adminMercaderiaNueva','recepcion'],['adminCuadreMatriz','cuadre'],['adminExportarSucursales','cuadre'],['adminAkasiaCatalogo','productos'],['adminControlInventario','cuadre'],['adminInventario','cuadre'],['adminFacturasGemini','recepcion']];for(const [id,k] of sections)ci97PintarNav(document.getElementById(id),k);
- const get=id=>document.getElementById(id);ci97Subnav(get('adminControlInventario'),[['Conteos por ubicación',"ci97VerControl('conteos')"],['Estado de cuadres',"ci97VerControl('cuadre')"]]);ci97Subnav(get('adminCuadreMatriz'),[['Estado de cuadres',"ci97VerControl('cuadre')"],['Historial de ajustes',"abrirModuloAdmin('inventario')"],['Excel por sucursal',"abrirModuloAdmin('exportarSucursales')"]]);ci97Subnav(get('adminFacturasGemini'),[['Recepción manual',"abrirModuloAdmin('mercaderiaNueva')"]]);ci97Subnav(get('adminPrepararProductos'),[['Catálogo Akasia · importar / actualizar',"abrirModuloAdmin('catalogoAkasia')"]]);
+ const get=id=>document.getElementById(id);ci97Subnav(get('adminControlInventario'),[['Conteos por ubicación',"ci97VerControl('conteos')"],['Estado de cuadres',"ci97VerControl('cuadre')"]]);ci97Subnav(get('adminCuadreMatriz'),[['Estado de cuadres',"ci97VerControl('cuadre')"],['Historial de ajustes',"abrirModuloAdmin('inventario')"],['Excel por sucursal',"abrirModuloAdmin('exportarSucursales')"]]);ci97Subnav(get('adminFacturasGemini'),[['Control de facturas',"fi154Abrir()"],['Facturas con IA',"fi98Abrir()"],['Recepción manual',"abrirModuloAdmin('mercaderiaNueva')"]]);ci97Subnav(get('adminPrepararProductos'),[['Catálogo Akasia · importar / actualizar',"abrirModuloAdmin('catalogoAkasia')"]]);
  // Keep one route to the common invoice reader; contextual receipt access stays functional.
  const old=get('fgMenuAcceso');if(old)old.hidden=true;
 }
@@ -15714,7 +15720,7 @@ function fi98Btn(label,fn,primary=false){const b=document.createElement('button'
 function fi98Init(){const root=fi98El('adminFacturasGemini');if(!root||fi98El('fi98Panel'))return;for(const e of root.children)if(!e.classList.contains('ci97-nav')&&!e.classList.contains('btn-volver')&&!e.classList.contains('ci97-subnav'))e.setAttribute('data-ci97-hidden','');const p=document.createElement('div');p.id='fi98Panel';p.innerHTML=`<section class="fi98-card"><div class="fi98-row"><h3>Facturas</h3><strong id="fi98Pendientes">— pendientes</strong></div><label>Inventario de recepción<select id="fi98Sucursal"><option value="MATRIZ">Matriz · Tienda y Bodega</option><option value="MINI">Mini Súper</option></select></label><div class="fi98-row"><label>Capturar foto<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onchange="fi98Capturar(this)"></label><label>Subir fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="fi98Capturar(this)"></label></div><div id="fi98Estado" role="status"></div></section><section id="fi98Bandeja" class="fi98-card"><div class="fi98-row"><button class="fi98-secondary" onclick="fi98Listar('PENDIENTE')">Pendientes</button><button class="fi98-secondary" onclick="fi98Listar('REGISTRADA')">Registradas</button><button class="fi98-secondary" onclick="fi98Listar(fi98.filter)">Actualizar</button></div><div id="fi98Lista" class="fi98-list"></div></section><section id="fi98Detalle" class="fi98-card" hidden></section>`;root.appendChild(p);fi98El('fi98Sucursal').value=ci93.sucursal;}
 function fi98Lock(v){fi98.busy=v;const p=fi98El('fi98Panel');if(p)p.querySelectorAll('button,input,select').forEach(e=>e.disabled=v||e.dataset.fi98Disabled==='1');}
 async function fi98Run(fn){if(fi98.busy)return;fi98Lock(true);try{await fn();}catch(e){fi98Msg(e.message||String(e),true);}finally{fi98Lock(false);}}
-async function fi98Abrir(id){fi98Init();if(fi98El('ci93AccionesFactura'))fi98El('ci93AccionesFactura').setAttribute('data-ci97-hidden','');if(typeof id==='string'&&id)return fi98AbrirFactura(id);if(!fi98.current)await fi98Listar(fi98.filter);}
+async function fi98Abrir(id){fi98Init();if(typeof fi154Mostrar==='function')fi154Mostrar(false);if(fi98El('ci93AccionesFactura'))fi98El('ci93AccionesFactura').setAttribute('data-ci97-hidden','');if(typeof id==='string'&&id)return fi98AbrirFactura(id);if(!fi98.current)await fi98Listar(fi98.filter);}
 const fi114={facturas:[],tab:'PENDIENTE',loaded:false,truncated:false};
 const fi114Tabs=[['PENDIENTE','Pendientes'],['EN_CONTEO','En conteo'],['POR_INGRESAR','Por regularizar'],['HISTORIAL','Historial']];
 const fi115Archivo={q:'',orden:'fecha',filtro:'todos',page:0,rows:[]};
@@ -16256,12 +16262,95 @@ function p136RenderHist(root,rows,total){const e=escaparHtmlPedido;const num=n=>
 #moduloRecepcion .p138-no-stock{margin:12px 0;background:#f2f5fa;border:1px solid #dbe4ee;border-radius:14px;padding:12px;color:#4f6178}#moduloRecepcion .p138-no-stock summary{cursor:pointer;font-weight:750;font-size:13px}#moduloRecepcion .p138-auto-card{padding:9px!important;margin:6px 0!important;font-size:12px}#moduloRecepcion .p138-auto-card .c69-status{font-size:11px;padding:4px;margin:4px 0}#moduloRecepcion .p138-no-stock[hidden],#moduloRecepcion .p138-auto-card[hidden],#p138Rango[hidden]{display:none!important}
 #p138Entregas{padding:12px 0;text-align:left}#p138Entregas .p138-head h4{font-size:21px;color:#183c65;margin:0 0 4px}#p138Entregas .p138-head small{color:#64748b}#p138Entregas .p138-period,#p138Entregas .p138-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}#p138Entregas .p138-period{grid-template-columns:repeat(4,minmax(0,1fr))}#p138Entregas .p138-period button{padding:7px 4px!important;background:#e9f1fb!important;color:#24496e!important;box-shadow:none!important;font-size:12px}#p138Entregas .p138-period button.active{background:#087cff!important;color:white!important}#p138Entregas input,#p138Entregas select{min-width:0;width:100%;font-size:13px}#p138Entregas .p138-card{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid #dce7f4;border-radius:14px;background:white;margin:8px 0}#p138Entregas .p138-card small{display:block;color:#60748b;font-size:11px;margin-top:4px;overflow-wrap:anywhere}#p138Entregas .p138-num{flex:none;text-align:right;color:#126bda;font-size:23px;font-weight:850}#p138Estado{font-size:12px;color:#56718c;margin:9px 0}#p138Entregas .p138-date{font-weight:800;color:#315e8a;margin-top:14px;font-size:13px}
 #p138Entregas .p139-badge{display:inline-flex;align-items:center;gap:4px;background:#e8f6ed;color:#166534;border:1px solid #c1e5cc;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:750;margin:5px 0 0;line-height:1.35;white-space:normal}#p138Entregas .p139-note{font-size:12px;color:#64748b;margin:6px 0}#p138Entregas .p139-note[hidden]{display:none!important}
+#p138Entregas .p153-toolbar{padding:11px 12px;border:1px solid #dce7f4;background:#f6f9fd;border-radius:12px;margin:9px 0 4px}
+#p138Entregas .p153-toolbar label{font-weight:750;color:#345775;font-size:12px}
+#p138Entregas .p153-toolbar select{margin:5px 0;font-size:13px}
+#p138Entregas .p153-toolbar small{font-size:11px;color:#60748b;display:block;margin-top:5px;line-height:1.4}
+#p138Entregas .p153-summary{display:flex;gap:7px;flex-wrap:wrap;font-size:12px;color:#45617d;margin:6px 0}
+#p138Entregas .p153-summary span{background:white;border:1px solid #dae5ef;border-radius:8px;padding:5px 8px}
+#p138Entregas .p153-summary[hidden]{display:none!important}
+#p138Entregas .p153-control{margin:9px 0 0}
+#p138Entregas .p153-control:empty{display:none}
+#p138Entregas .p138-card b{overflow-wrap:anywhere}
+#p138Entregas .p153-toggle{display:inline-flex!important;align-items:center;gap:8px;min-height:39px;width:auto!important;max-width:100%;margin:0!important;padding:8px 11px!important;border-radius:9px!important;font-size:12px!important;line-height:1.25!important;text-align:left;box-shadow:none!important;background:#fff!important;color:#255f97!important;border:1px solid #aac7e7!important}
+#p138Entregas .p153-toggle[aria-pressed="true"]{background:#e7f0fc!important;color:#164f92!important;border-color:#a5c5eb!important;font-weight:800}
+#p138Entregas .p153-check{width:17px;height:17px;flex:0 0 17px;border:1.5px solid #769cc6;border-radius:4px;display:grid;place-items:center;font-size:12px;line-height:1;background:#fff;color:white}
+#p138Entregas .p153-toggle[aria-pressed="true"] .p153-check{background:#2467aa;border-color:#2467aa}
+#p138Entregas .p153-toggle:disabled{opacity:.6!important;cursor:wait!important}
+#p138Entregas .p153-meta{font-size:11px;color:#60748b;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
+#p138Entregas .p153-card-marked{border-left:3px solid #2a70b4}
 </style><script>
 function p139Badge(x){const c=x.cuadre139;if(!c)return '';let label='';if(c.matriz&&c.mini&&c.destino==='MINI')label='✓ Cuadrado en Matriz y Mini Súper';else if(c.matriz)label='✓ Cuadrado en Matriz';else if(c.mini&&c.destino==='MINI')label='✓ Cuadrado en Mini Súper';return label?'<div><span class="p139-badge"'+(c.porNombre?' title="Coincidencia única por nombre entre catálogos; verifica antes de transferir"':'')+'>'+label+'</span></div>':'';}
 let p138Pagina=0,p138PeriodoActual='ayer',p138Solicitud=0;
 function p138Dia(delta){let f=new Date(Date.now()-6*3600000);f.setUTCDate(f.getUTCDate()+delta);return f.toISOString().slice(0,10);}
 function p138Periodo(v){p138PeriodoActual=v;const box=document.getElementById('p138Rango');box.hidden=v!=='rango';document.querySelectorAll('#p138Entregas .p138-period button').forEach((b,i)=>b.classList.toggle('active',['hoy','ayer','semana','rango'][i]===v));if(v!=='rango'){document.getElementById('p138Desde').value=p138Dia(v==='ayer'?-1:v==='semana'?-6:0);document.getElementById('p138Hasta').value=p138Dia(v==='ayer'?-1:0);p138Cargar(0);}else if(!document.getElementById('p138Desde').value){document.getElementById('p138Desde').value=p138Dia(-1);document.getElementById('p138Hasta').value=p138Dia(0);}}
-async function p138Cargar(page){const id=++p138Solicitud,el=n=>document.getElementById(n),estado=el('p138Estado');page=Math.max(0,page||0);el('p138Prev').disabled=el('p138Next').disabled=true;el('p138Lista').replaceChildren();el('p139CuadreAviso').hidden=true;estado.textContent='Consultando entregas…';try{const d=await m200PostAdmin({accion:'p138HistorialEntregas',desde:el('p138Desde').value,hasta:el('p138Hasta').value,filtroSucursal:el('p138Sucursal').value,buscar:el('p138Buscar').value,pagina:page});if(id!==p138Solicitud)return;p138Pagina=page;const aviso=el('p139CuadreAviso');aviso.hidden=false;aviso.textContent=d.cuadre139===true?'Cuadre actual de Akasia · Matriz = Tienda + Bodega. Sin distintivo: cuadre no confirmado o coincidencia no segura. El distintivo es informativo.':'No se pudo verificar el estado de cuadre. Actualiza Apps Script o vuelve a consultar.';estado.textContent=d.total+' líneas recibidas · '+d.productos+' productos distintos · Página '+(page+1);p145Entregas=d.entregas;let fecha='';el('p138Lista').innerHTML=d.entregas.map((x,i)=>{let cab='';if(fecha!==x.fecha.slice(0,10)){fecha=x.fecha.slice(0,10);cab='<div class="p138-date">'+m200Esc(fecha)+'</div>';}return cab+'<div class="p138-card"><div style="min-width:0"><b>'+m200Esc(x.producto)+'</b>'+p139Badge(x)+'<small>'+m200Esc(x.sucursal)+' · Desde '+m200Esc(x.origen)+'</small><small>'+m200Esc(x.fecha)+' · '+m200Esc(x.empleado||'Sin responsable registrado')+'</small><small>Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+(x.tipo==='Complemento'?' · Complemento':'')+'</small><small>'+m200Esc(x.idPedido)+'</small></div><div class="p138-num">'+x.recibido+'<small>Recibido</small><small>'+m200Esc(x.presentacion||'')+'</small></div></div>';}).join('')||'<p>No hay entregas confirmadas en estas fechas.</p>';el('p138Prev').disabled=page===0;el('p138Next').disabled=(page+1)*40>=d.total;}catch(e){if(id===p138Solicitud)estado.textContent='⚠️ '+e.message;}}
+// v1.7.153: confirmación persistente, separada del badge de cuadre.
+let p153Vista=null,p153Guardando=false;
+function p153ResumenPintar(){
+ const box=document.getElementById('p153Resumen'),d=p153Vista?.resumenTraspaso153;
+ box.hidden=!d;if(!d){box.replaceChildren();return;}
+ box.innerHTML='<span><b>'+Number(d.pendientes)+'</b> por traspasar</span><span><b>'+Number(d.traspasados)+'</b> traspasadas</span>'+(d.sinIdentidad?'<span><b>'+Number(d.sinIdentidad)+'</b> sin identificación única</span>':'');
+}
+function p153Control(x,i){
+ if(!p153Vista?.versionTraspaso153)return '';
+ if(!x.claveTraspaso153||!x.traspaso153)return '<div class="p153-meta">No se puede marcar: esta entrega no tiene identificación única.</div>';
+ const t=x.traspaso153,checked=t.marcado===true;
+ return '<button type="button" class="p153-toggle" id="p153Check_'+i+'" aria-pressed="'+checked+'" onclick="p153Cambiar('+i+')" '+(p153Guardando?'disabled':'')+'><span class="p153-check" aria-hidden="true">'+(checked?'✓':'')+'</span><span>'+(checked?'Traspasado en Akasia':'Marcar traspasado')+'</span></button>'+
+ (checked&&t.fecha?'<div class="p153-meta">'+m200Esc(t.fecha)+(t.usuario?' · '+m200Esc(t.usuario):'')+'</div>':'');
+}
+function p153Bloquear(){
+ document.querySelectorAll('#p138Lista .p153-toggle').forEach(b=>{b.disabled=p153Guardando;});
+}
+async function p153Cambiar(i){
+ const d=p153Vista,x=d?.entregas?.[i],t=x?.traspaso153;
+ if(p153Guardando||!d?.versionTraspaso153||!x?.claveTraspaso153||!t)return;
+ const marcar=!t.marcado,seq=p138Solicitud;
+ if(!marcar&&!confirm('¿Quitar la marca de traspaso de '+x.producto+'? El inventario de Akasia no se modificará.'))return;
+ p153Guardando=true;p153Bloquear();const btn=document.getElementById('p153Check_'+i);if(btn)btn.querySelector('span:last-child').textContent='Guardando…';
+ try{
+  const r=await m200PostAdmin({accion:'p153GuardarTraspaso',clave:x.claveTraspaso153,diaEntrega:x.fecha.slice(0,10),idPedido153:x.idPedido,producto153:x.producto,marcado:marcar?'SI':'NO',revision:t.revision||''});
+  if(!r.versionTraspaso153||r.clave!==x.claveTraspaso153||r.traspaso153?.marcado!==marcar)throw Error('No se confirmó la marca.');
+  if(seq!==p138Solicitud||p153Vista!==d)return;
+  x.traspaso153=r.traspaso153;
+  if(d.filtroTraspaso153!=='TODOS'){
+   p153Guardando=false;
+   await p138Cargar(d.entregas.length===1&&p138Pagina>0?p138Pagina-1:p138Pagina);
+   return;
+  }
+  const res=d.resumenTraspaso153;
+  if(res&&t.marcado!==marcar){res.pendientes+=marcar?-1:1;res.traspasados+=marcar?1:-1;p153ResumenPintar();}
+  const card=document.getElementById('p153Card_'+i),box=document.getElementById('p153Control_'+i);
+  if(card)card.classList.toggle('p153-card-marked',marcar);
+  p153Guardando=false;if(box)box.innerHTML=p153Control(x,i);
+ }catch(e){
+  if(seq===p138Solicitud&&p153Vista===d){
+   p153Guardando=false;const box=document.getElementById('p153Control_'+i);if(box)box.innerHTML=p153Control(x,i);
+   alert('No se pudo confirmar el cambio. Consulta las entregas nuevamente antes de reintentar. '+e.message);
+  }
+ }finally{p153Guardando=false;p153Bloquear();}
+}
+async function p138Cargar(page){
+ const id=++p138Solicitud,el=n=>document.getElementById(n),estado=el('p138Estado'),filtro=el('p153Filtro').value;
+ page=Math.max(0,page||0);el('p138Prev').disabled=el('p138Next').disabled=true;
+ el('p138Lista').replaceChildren();el('p139CuadreAviso').hidden=true;p153Vista=null;p153ResumenPintar();estado.textContent='Consultando entregas…';
+ try{
+  const d=await m200PostAdmin({accion:'p138HistorialEntregas',desde:el('p138Desde').value,hasta:el('p138Hasta').value,filtroSucursal:el('p138Sucursal').value,buscar:el('p138Buscar').value,pagina:page,filtroTraspaso153:filtro});
+  if(id!==p138Solicitud)return;
+  if(!d.versionTraspaso153&&filtro!=='TODOS'){el('p153Filtro').value='TODOS';return p138Cargar(0);}
+  p138Pagina=page;const aviso=el('p139CuadreAviso');aviso.hidden=false;
+  aviso.textContent=d.cuadre139===true?'Cuadre actual de Akasia · Matriz = Tienda + Bodega. Sin distintivo: cuadre no confirmado o coincidencia no segura. El distintivo es informativo.':'No se pudo verificar el estado de cuadre. Actualiza Apps Script o vuelve a consultar.';
+  estado.textContent=d.total+' líneas recibidas · '+d.productos+' productos distintos · Página '+(page+1);
+  if(!d.versionTraspaso153)estado.textContent+=' · Actualiza Apps Script a 1.7.153 para marcar traspasos.';
+  d.filtroTraspaso153=filtro;p153Vista=d;p153ResumenPintar();p145Entregas=d.entregas;
+  let fecha='';
+  el('p138Lista').innerHTML=d.entregas.map((x,i)=>{
+   let cab='';if(fecha!==x.fecha.slice(0,10)){fecha=x.fecha.slice(0,10);cab='<div class="p138-date">'+m200Esc(fecha)+'</div>';}
+   return cab+'<div id="p153Card_'+i+'" class="p138-card'+(x.traspaso153?.marcado?' p153-card-marked':'')+'"><div style="min-width:0"><b>'+m200Esc(x.producto)+'</b>'+p139Badge(x)+'<small>'+m200Esc(x.sucursal)+' · Desde '+m200Esc(x.origen)+'</small><small>'+m200Esc(x.fecha)+' · '+m200Esc(x.empleado||'Sin responsable registrado')+'</small><small>Solicitado: '+x.solicitado+' · Preparado: '+x.preparado+(x.tipo==='Complemento'?' · Complemento':'')+'</small><small>'+m200Esc(x.idPedido)+'</small><div id="p153Control_'+i+'" class="p153-control">'+p153Control(x,i)+'</div></div><div class="p138-num">'+x.recibido+'<small>Recibido</small><small>'+m200Esc(x.presentacion||'')+'</small></div></div>';
+  }).join('')||'<p>No hay entregas confirmadas para estos filtros.</p>';
+  el('p138Prev').disabled=page===0;el('p138Next').disabled=(page+1)*40>=d.total;
+ }catch(e){if(id===p138Solicitud)estado.textContent='⚠️ '+e.message;}
+}
+
 </script>
 <style id="p140Style">.p140-dialog{width:min(94vw,450px);max-height:90vh;overflow:auto;border:1px solid #dce6f0;border-radius:20px;padding:20px;background:#fff;color:#21344c;text-align:left;box-shadow:0 18px 60px #1a36553d}.p140-dialog::backdrop{background:#13294488}.p140-dialog h3{font-size:20px;margin:0 0 10px}.p140-dialog p{font-size:14px;line-height:1.45}.p140-destino{font-weight:800;color:#1262b8}.p140-upload{display:block;background:#f1f6fd;padding:12px;border-radius:12px;font-size:13px;font-weight:700}.p140-upload input{max-width:100%;min-width:0;min-height:40px;font-size:12px}.p140-check{display:flex;align-items:center;gap:9px;font-size:13px;margin:12px 0;line-height:1.4}.p140-check input{flex:0 0 20px;width:20px!important;height:20px!important;min-height:20px!important;margin:0!important}.p140-estado{font-size:13px;color:#9d402b;overflow-wrap:anywhere}.p140-dialog .p140-cancel{background:#e8eef5!important;color:#354b62!important;box-shadow:none!important}</style>
 
@@ -16323,6 +16412,111 @@ async function mr150Guardar(p){if(mr150Busy)return;let msg=mr150El('mr150AdminMs
 function mr150Inicializar(){if(confirm('¿Cargar la referencia histórica y las metas iniciales? No se reemplazarán registros corregidos.'))mr150Guardar({accion:'mr150Inicializar'});}
 function mr150GuardarMeta(){let p={accion:'mr150GuardarMeta',area:mr150El('mr150MetaArea').value,desde:mr150El('mr150Desde').value,hasta:mr150El('mr150Hasta').value,baseDesde:mr150El('mr150BaseDesde').value,baseHasta:mr150El('mr150BaseHasta').value,crecimiento:mr150El('mr150Crecimiento').value};if(mr150Datos.metas.some(m=>m.area===p.area&&m.desde===p.desde&&m.hasta===p.hasta)&&!confirm('¿Actualizar esta meta?'))return;mr150Guardar(p);}
 async function mr150AbrirEquipo(){mr150Limpiar();let seq=mr150Req,root=mr150El('mr150EquipoContenido');root.textContent='Cargando…';try{let d=await m200Post({accion:'mr150Equipo',empleado:localStorage.getItem('usuario')||'',sucursal:localStorage.getItem('sucursal')||''});if(seq!==mr150Req)return;if(d.operativo){root.innerHTML='<div class="mr150-box"><strong>Objetivos de Bodega</strong><small>Preparar pedidos a tiempo, reducir faltantes y mantener el inventario cuadrado. Medición automática pendiente.</small></div>';return;}let ms=d.metas.slice().sort((a,b)=>b.desde.localeCompare(a.desde));root.innerHTML=ms.length?ms.map(m=>`<small>${mr150Texto(mr150Periodo(m))}</small>${mr150Card(m,false)}`).join(''):'<small>No hay metas asignadas todavía.</small>'; }catch(e){if(seq===mr150Req)root.textContent=e.message;}}
+</script>
+
+<style id="fi154Estilos">
+#fi154Panel{max-width:950px;margin:auto;text-align:left;color:#243e59}
+#adminFacturasGemini #fi154Panel[hidden],#adminFacturasGemini #fi98Panel[hidden],#fi154Panel [hidden]{display:none!important}
+#fi154Panel .fi154-box{margin:10px 0 14px;background:#fff;border:1px solid #dce5ef;border-radius:14px;padding:15px}
+#fi154Panel h3{font-size:20px;color:#233f5e;border:0;margin:0 0 4px}
+#fi154Panel p{font-size:12px;color:#60738a;margin:6px 0 10px;line-height:1.45}
+#fi154Panel label{font-size:12px;color:#3a5876;font-weight:750;display:block;margin:8px 0 3px}
+#fi154Panel input,#fi154Panel select{font-size:14px;width:100%;min-width:0;min-height:42px;padding:9px 11px;margin:4px 0;border:1px solid #dce5ef;border-radius:10px;background:#fff}
+#fi154Panel button{min-height:40px;border-radius:10px;font-size:13px;box-shadow:none}
+#fi154Panel .fi154-opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#fi154Panel details{margin:7px 0;color:#47627c;font-size:12px}#fi154Panel summary{cursor:pointer;font-weight:700}
+#fi154Panel .fi154-code{background:#edf5ff;border:1px solid #cce0f6;border-radius:12px;padding:12px;margin:10px 0 0}
+#fi154Panel .fi154-code strong{display:block;font-size:36px;line-height:1.05;letter-spacing:3px;font-variant-numeric:tabular-nums;color:#145b9f}
+#fi154Panel .fi154-code small{display:block;font-size:12px;color:#406484;margin-top:5px;overflow-wrap:anywhere}
+#fi154Panel .fi154-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#fi154Panel .fi154-stat{padding:12px;background:#f4f8fc;border:1px solid #dce5ef;border-radius:12px;font-size:12px;color:#47617b}
+#fi154Panel .fi154-stat b{display:block;font-size:25px;color:#244f79;font-variant-numeric:tabular-nums;margin-bottom:3px}
+#fi154Panel .fi154-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:7px;align-items:center;margin:8px 0}
+#fi154Panel .fi154-filter button,#fi154Panel .fi154-pages button{width:auto;padding:8px 11px;background:#eaf2fb!important;color:#285b89!important;border:1px solid #d5e4f3}
+#fi154Panel .fi154-row{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid #dce5ef;border-radius:12px;margin:8px 0;background:#fff}
+#fi154Panel .fi154-num{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;color:#1b5e99;text-align:center;background:#eef5fd;padding:7px 3px;border-radius:9px}
+#fi154Panel .fi154-row b{font-size:14px;color:#243e59;overflow-wrap:anywhere}#fi154Panel .fi154-row small{display:block;font-size:11px;color:#65798d;line-height:1.45;overflow-wrap:anywhere;margin:3px 0}
+#fi154Panel .fi154-mark{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px!important;margin:0!important;width:auto!important;background:#fff!important;color:#255f97!important;border:1px solid #a9c6e5!important;white-space:normal}
+#fi154Panel .fi154-mark[aria-pressed=true]{color:#176647!important;background:#e8f6ee!important;border-color:#b7dfc5!important}
+#fi154Panel .fi154-check{width:17px;height:17px;flex:0 0 17px;display:grid;place-items:center;border:1px solid #a2bfdc;border-radius:4px;background:#fff;color:#fff}
+#fi154Panel .fi154-mark[aria-pressed=true] .fi154-check{background:#26824d;border-color:#26824d}
+#fi154Panel .fi154-pages{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:9px 0;color:#61768b;font-size:12px}
+#fi154Panel .fi154-status{font-size:12px;overflow-wrap:anywhere;margin:7px 0}
+#fi154Panel #fi154Descartar{background:#fff!important;color:#985727!important;border:1px solid #e8d2b6!important}
+#adminFacturasGemini .ci97-subnav button[aria-pressed=true]{background:#233f5e;color:white;border-color:#233f5e}
+@media(max-width:475px){#fi154Panel .fi154-filter{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#fi154Panel .fi154-filter button{grid-column:1/-1}#fi154Panel .fi154-opt{grid-template-columns:1fr}#fi154Panel .fi154-row{grid-template-columns:60px minmax(0,1fr);gap:9px}#fi154Panel .fi154-mark{grid-column:2;justify-self:start;max-width:100%}#fi154Panel .fi154-num{font-size:20px}}
+</style>
+
+<script id="fi154UI">
+// Una ficha rápida por factura física, sin subir ni leer sus productos.
+const fi154={busy:false,datos:null,page:0,borrador:null,clave:'OS_FI154_PENDIENTE'};
+const fi154E=id=>document.getElementById(id);
+function fi154Msg(t,err=false){const e=fi154E('fi154Estado');if(e){e.textContent=t;e.style.color=err?'#ae3333':'#315b7e';}}
+function fi154Init(){
+ if(fi154E('fi154Panel'))return;
+ const root=fi154E('adminFacturasGemini');if(!root)return;
+ const box=document.createElement('div');box.id='fi154Panel';box.hidden=true;
+ box.innerHTML=`<section class="fi154-box"><h3>Control de facturas</h3><p>Registra la factura física, escribe su código y marca el ingreso después de hacerlo en Akasia.</p>
+ <form id="fi154Form" onsubmit="event.preventDefault();fi154Crear()">
+ <label for="fi154Proveedor">Proveedor</label><input id="fi154Proveedor" placeholder="Ej. Distribuidora, proveedor…" maxlength="150" required autocomplete="organization">
+ <details id="fi154Opciones"><summary>Datos opcionales</summary><div class="fi154-opt"><div><label for="fi154Numero">Número de factura</label><input id="fi154Numero" maxlength="100" placeholder="Número impreso"></div><div><label for="fi154Destino">Inventario</label><select id="fi154Destino"><option value="">Sin especificar</option><option value="MATRIZ">Matriz</option><option value="MINI">Mini Súper</option></select></div></div></details>
+ <button type="submit" id="fi154CrearBtn">Generar código</button><button type="button" id="fi154Descartar" hidden onclick="fi154Descartar()">Descartar intento</button></form>
+ <div id="fi154Ultimo" class="fi154-code" aria-live="polite" hidden><strong id="fi154UltimoCodigo"></strong><small id="fi154UltimoInfo"></small></div>
+ <div id="fi154Estado" class="fi154-status" role="status"></div></section>
+ <section class="fi154-box"><h3>Facturas registradas</h3><div class="fi154-stats"><div class="fi154-stat"><b id="fi154Pendientes">—</b>Por ingresar</div><div class="fi154-stat"><b id="fi154Ingresadas">—</b>Ingresadas</div></div>
+ <div class="fi154-filter"><select id="fi154Filtro" aria-label="Estado de ingreso" onchange="fi154Cargar(0)"><option value="PENDIENTE">Pendientes</option><option value="INGRESADA">Ingresadas</option><option value="TODAS">Todas</option></select><input id="fi154Buscar" type="search" aria-label="Buscar código, proveedor o número" placeholder="Código o proveedor" onkeydown="if(event.key==='Enter'){event.preventDefault();fi154Cargar(0)}"><button type="button" onclick="fi154Cargar(0)">Consultar</button></div>
+ <div id="fi154Lista"></div><div class="fi154-pages"><button type="button" id="fi154Prev" onclick="fi154Cargar(fi154.page-1)" disabled>Anterior</button><span id="fi154Pagina"></span><button type="button" id="fi154Next" onclick="fi154Cargar(fi154.page+1)" disabled>Siguiente</button></div></section>`;
+ root.append(box);
+ try{const d=JSON.parse(sessionStorage.getItem(fi154.clave)||'null');if(d&&/^F154-[A-Za-z0-9-]{10,100}$/.test(d.operacion)&&typeof d.proveedor==='string'&&d.proveedor.trim()){fi154.borrador=d;fi154E('fi154Proveedor').value=d.proveedor;fi154E('fi154Numero').value=d.numeroFactura||'';fi154E('fi154Destino').value=d.destino||'';if(d.numeroFactura||d.destino)fi154E('fi154Opciones').open=true;}}catch(e){}
+ fi154Bloquear(false);
+}
+function fi154Mostrar(manual){const p=fi154E('fi154Panel'),ia=fi154E('fi98Panel');if(p)p.hidden=!manual;if(ia)ia.hidden=manual;
+ const nav=fi154E('adminFacturasGemini')?.querySelector('.ci97-subnav');if(nav){nav.querySelector('button[onclick="fi154Abrir()"]')?.setAttribute('aria-pressed',String(manual));nav.querySelector('button[onclick="fi98Abrir()"]')?.setAttribute('aria-pressed',String(!manual));}}
+async function fi154Abrir(){fi98Init();fi154Init();fi154Mostrar(true);if(!fi154.busy)await fi154Cargar(0);}
+function fi154Bloquear(v){fi154.busy=v;const root=fi154E('fi154Panel');if(!root)return;
+ root.querySelectorAll('button,input,select').forEach(e=>{e.disabled=v;});
+ for(const id of ['fi154Proveedor','fi154Numero','fi154Destino'])fi154E(id).disabled=v||!!fi154.borrador;
+ fi154E('fi154CrearBtn').textContent=fi154.borrador?'Reintentar código':'Generar código';fi154E('fi154CrearBtn').disabled=v;
+ fi154E('fi154Descartar').hidden=!fi154.borrador;
+ fi154E('fi154Prev').disabled=v||!fi154.datos||fi154.page<=0;
+ fi154E('fi154Next').disabled=v||!fi154.datos||fi154.page+1>=fi154.datos.paginas;
+}
+function fi154Filtros(page){return {filtro:fi154E('fi154Filtro').value,buscar:fi154E('fi154Buscar').value,pagina:Math.max(0,page||0)};}
+function fi154Validar(d){if(d.version154!==true||!Array.isArray(d.facturas))throw Error('Actualiza Apps Script a la versión 1.7.154.');return d;}
+function fi154Pintar(d){fi154Validar(d);fi154.datos=d;fi154.page=d.pagina;
+ fi154E('fi154Pendientes').textContent=d.pendientes;fi154E('fi154Ingresadas').textContent=d.ingresadas;const root=fi154E('fi154Lista');
+ root.innerHTML=d.facturas.map((x,i)=>`<article class="fi154-row"><div class="fi154-num">${m200Esc(x.codigo)}</div><div><b>${m200Esc(x.proveedor)}</b><small>${m200Esc(x.fechaRegistro)}${x.numeroFactura?' · Factura '+m200Esc(x.numeroFactura):''}${x.destino?' · '+(x.destino==='MINI'?'Mini Súper':'Matriz'):''}</small>${x.ingresada&&x.fechaIngreso?'<small>Ingreso marcado: '+m200Esc(x.fechaIngreso)+'</small>':''}</div><button type="button" class="fi154-mark" aria-pressed="${x.ingresada===true}" onclick="fi154Marcar(${i})"><span class="fi154-check" aria-hidden="true">${x.ingresada?'✓':''}</span><span>${x.ingresada?'Ingresada':'Marcar ingresada'}</span></button></article>`).join('')||'<p>No hay facturas para este filtro.</p>';
+ fi154E('fi154Pagina').textContent=(d.resultados||0)+' factura(s) · Pág. '+(d.pagina+1)+' de '+d.paginas;
+}
+async function fi154Cargar(page){if(fi154.busy)return;fi154Bloquear(true);fi154Msg('Consultando facturas…');
+ try{const d=fi154Validar(await c48Post('fi154Listar',fi154Filtros(page)));fi154Pintar(d);fi154Msg(fi154.borrador?'Hay un intento pendiente. Reintenta para recuperar el mismo código.':'');}
+ catch(e){fi154.datos=null;fi154E('fi154Lista').replaceChildren();fi154E('fi154Pendientes').textContent='—';fi154E('fi154Ingresadas').textContent='—';fi154E('fi154Pagina').textContent='';fi154Msg(e.message,true);}finally{fi154Bloquear(false);}
+}
+function fi154GuardarBorrador(d){fi154.borrador=d;try{if(d)sessionStorage.setItem(fi154.clave,JSON.stringify(d));else sessionStorage.removeItem(fi154.clave);}catch(e){}}
+function fi154Descartar(){if(fi154.busy||!fi154.borrador)return;if(!confirm('Si el intento anterior llegó al servidor, la factura podría estar registrada. Consulta por proveedor antes de generar otro código. ¿Descartar el intento en este dispositivo?'))return;fi154GuardarBorrador(null);fi154Bloquear(false);fi154Msg('Intento descartado. Revisa el listado antes de volver a registrar.');}
+async function fi154Crear(){if(fi154.busy)return;
+ let d=fi154.borrador;
+ if(!d){
+  const proveedor=fi154E('fi154Proveedor').value.trim(),numeroFactura=fi154E('fi154Numero').value.trim(),destino=fi154E('fi154Destino').value;
+  if(!proveedor||proveedor.length>150||numeroFactura.length>100||/[\r\n\u0000-\u001f]/.test(proveedor+numeroFactura))return fi154Msg('Escribe un proveedor válido.',true);
+  d={operacion:'F154-'+(window.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),proveedor,numeroFactura,destino};fi154GuardarBorrador(d);
+ }
+ fi154Bloquear(true);fi154Msg('Generando correlativo…');
+ try{
+  const r=fi154Validar(await c48Post('fi154Crear',{...d,filtro:'PENDIENTE',buscar:'',pagina:0}));
+  if(!/^\d{4}$/.test(r.factura?.codigo||''))throw Error('El servidor no confirmó el código.');
+  fi154GuardarBorrador(null);fi154E('fi154Proveedor').value='';fi154E('fi154Numero').value='';fi154E('fi154Destino').value='';
+  fi154E('fi154UltimoCodigo').textContent=r.factura.codigo;fi154E('fi154UltimoInfo').textContent='Escríbelo en la factura física de '+r.factura.proveedor+'.';fi154E('fi154Ultimo').hidden=false;
+  fi154E('fi154Filtro').value='PENDIENTE';fi154E('fi154Buscar').value='';fi154Pintar(r);fi154Msg('Código guardado.');
+ }catch(e){fi154Msg(e.message+' Reintenta para no generar otro código por error.',true);}finally{fi154Bloquear(false);}
+}
+async function fi154Marcar(i){if(fi154.busy)return;const x=fi154.datos?.facturas?.[i];if(!x)return;const marcar=!x.ingresada;
+ if(!marcar&&!confirm('¿Volver a marcar como pendiente la factura '+x.codigo+'? Esto no cambia Akasia.'))return;
+ fi154Bloquear(true);fi154Msg('Guardando estado de '+x.codigo+'…');
+ try{const d=fi154Validar(await c48Post('fi154Marcar',{...fi154Filtros(fi154.page),codigo:x.codigo,revision:x.revision,marcado:marcar?'SI':'NO'}));
+  if(d.factura?.codigo!==x.codigo||d.factura.ingresada!==marcar)throw Error('No se confirmó el cambio.');fi154Pintar(d);fi154Msg(marcar?'Factura '+x.codigo+' marcada como ingresada.':'Factura '+x.codigo+' vuelve a pendientes.');
+ }catch(e){fi154Msg(e.message+' Consulta nuevamente para verificar el estado.',true);}finally{fi154Bloquear(false);}
+}
 </script>
 
 </body>
